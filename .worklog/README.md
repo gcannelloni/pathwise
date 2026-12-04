@@ -67,6 +67,18 @@ git log --oneline -- .worklog/README.md
 - **Commits:** filled in as they land
 - **Looking back:** to be filled in on day 5
 
+### D5. SQLite through `database/sql` with a pure-Go driver
+
+- **When:** day 1
+- **Area:** data
+- **Context:** profiles, goals and paths of several users must survive a restart, and the README has to get a judge running with as few steps as possible.
+- **Options considered:** a JSON file guarded by a mutex; SQLite with the cgo driver `mattn/go-sqlite3`; SQLite with the pure-Go driver `modernc.org/sqlite`; PostgreSQL in Docker.
+- **Choice:** SQLite through `database/sql` with `modernc.org/sqlite`, plain SQL, and migrations counted in `PRAGMA user_version`.
+- **Why:** `go run` works with no C compiler, no Docker and no server to start. Foreign keys and check constraints guard the data, and replacing a path is one transaction. Plain SQL over an ORM keeps the code close to what the standard library expects. Trade-off: the driver is slower than the cgo one and pulls in the project's only large dependency tree.
+- **Agent's role:** the agent chose this and wrote the store and its tests; I had not weighed in on it at the time of this commit.
+- **Commits:** filled in as they land
+- **Looking back:** to be filled in on day 5
+
 ## Anything else
 
 To be filled in before submission.
