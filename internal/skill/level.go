@@ -49,3 +49,22 @@ func ParseLevel(s string) (Level, error) {
 	}
 	return None, fmt.Errorf("unknown level %q", s)
 }
+
+// MarshalText encodes the level by name, so JSON carries "advanced" rather
+// than 3.
+func (l Level) MarshalText() ([]byte, error) {
+	if l < None || l > Expert {
+		return nil, fmt.Errorf("invalid level %d", int(l))
+	}
+	return []byte(levelNames[l]), nil
+}
+
+// UnmarshalText decodes a level from its name or number.
+func (l *Level) UnmarshalText(text []byte) error {
+	parsed, err := ParseLevel(string(text))
+	if err != nil {
+		return err
+	}
+	*l = parsed
+	return nil
+}

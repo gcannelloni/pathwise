@@ -1,6 +1,6 @@
 package plan
 
-import "github.com/randomcash/pathwise/internal/skill"
+import "github.com/gcannelloni/pathwise/internal/skill"
 
 // Holding is one skill in a user's profile.
 type Holding struct {

@@ -9,7 +9,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/randomcash/pathwise/internal/skill"
+	"github.com/gcannelloni/pathwise/internal/skill"
 )
 
 // GoalKind says what the user is aiming for.

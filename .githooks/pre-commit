@@ -1,0 +1,6 @@
+#!/bin/sh
+# Quality gate, same as `make check`. Enable once per clone:
+#   git config core.hooksPath .githooks
+set -e
+go vet ./...
+go test ./...

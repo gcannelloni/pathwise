@@ -23,6 +23,14 @@ Organizer example directions:
 
 **Go** (home stack Rust → close tier). Fixed; any other language discards the entry. Idiomatic Go is a scored criterion: standard library first, `gofmt`/`go vet` clean, errors returned and wrapped, small interfaces, table-driven tests.
 
+## Code quality (enforced)
+
+- **No `.go` file over 200 lines**, tests included. Split by topic, never by squeezing code.
+- `gofmt` clean. Both are checked by `quality_test.go`, so `go test ./...` fails otherwise.
+- `make check` (`go vet ./...` + `go test ./...`) must pass before every commit. The pre-commit hook in `.githooks/` and the `check` GitHub Actions workflow run the same command.
+- Module path: `github.com/gcannelloni/pathwise`. Remote `origin` is the public fork; push to `main`, never force.
+- Commits: signed with SSH, author `Gus <gustavocalonico@gmail.com>`, no AI attribution lines, `Decision: Dn` trailer last when a decision is carried out.
+
 ## Hard rules
 
 1. Solo, one entry.

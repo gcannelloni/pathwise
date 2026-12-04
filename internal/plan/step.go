@@ -6,7 +6,7 @@ import (
 	"slices"
 	"time"
 
-	"github.com/randomcash/pathwise/internal/skill"
+	"github.com/gcannelloni/pathwise/internal/skill"
 )
 
 // Status is where a step stands.
@@ -30,24 +30,6 @@ type Step struct {
 	Status  Status
 	Note    string    // why the step was shortened or skipped, if it was
 	DoneAt  time.Time // zero unless Status is Done
-}
-
-// ChangeKind classifies how a path changed.
-type ChangeKind string
-
-// Kinds of path change.
-const (
-	Added      ChangeKind = "added"
-	Removed    ChangeKind = "removed"
-	Retargeted ChangeKind = "retargeted"
-	Reopened   ChangeKind = "reopened"
-)
-
-// Change records one difference between a path and the one that replaced it.
-type Change struct {
-	Kind   ChangeKind
-	Skill  string
-	Detail string
 }
 
 // hoursToReach is the study time to reach each level from the one below it.
@@ -76,58 +58,6 @@ func newStep(r Requirement) Step {
 		Hours:   EstimateHours(r.Have, r.Need),
 		Status:  Todo,
 	}
-}
-
-// Reconcile brings a path in line with a freshly computed gap and reports
-// what changed. Progress survives: finished steps stay first, in the order
-// they were finished, and open steps keep their status, hours and note as
-// long as their levels still match. Open steps follow the order of the gap.
-func Reconcile(current []Step, gap Gap) ([]Step, []Change) {
-	missing := make(map[int]Requirement, len(gap.Missing))
-	for _, r := range gap.Missing {
-		missing[r.Skill.ID] = r
-	}
-
-	var (
-		finished []Step
-		changes  []Change
-		open     = make(map[int]Step)
-		reopened = make(map[int]bool)
-	)
-	for _, st := range current {
-		_, needed := missing[st.SkillID]
-		switch {
-		case st.Status == Done && needed:
-			reopened[st.SkillID] = true
-		case st.Status == Done:
-			finished = append(finished, st)
-		case needed:
-			open[st.SkillID] = st
-		default:
-			changes = append(changes, Change{Removed, st.Name, "no longer part of the gap"})
-		}
-	}
-	slices.SortStableFunc(finished, func(a, b Step) int { return a.DoneAt.Compare(b.DoneAt) })
-
-	steps := finished
-	for _, r := range gap.Missing {
-		st, exists := open[r.Skill.ID]
-		switch {
-		case !exists:
-			st = newStep(r)
-			kind, detail := Added, fmt.Sprintf("%s → %s", r.Have, r.Need)
-			if reopened[r.Skill.ID] {
-				kind, detail = Reopened, fmt.Sprintf("now needs %s, held at %s", r.Need, r.Have)
-			}
-			changes = append(changes, Change{kind, st.Name, detail})
-		case st.From != r.Have || st.To != r.Need:
-			changes = append(changes, Change{Retargeted, st.Name,
-				fmt.Sprintf("%s → %s became %s → %s", st.From, st.To, r.Have, r.Need)})
-			st = newStep(r)
-		}
-		steps = append(steps, st)
-	}
-	return steps, changes
 }
 
 // ErrNoOpenStep is returned when a step is missing or not waiting to be done.
@@ -194,45 +124,4 @@ func Restore(steps []Step, skillID int) ([]Step, error) {
 	out[i].Note = ""
 	out[i].Hours = EstimateHours(out[i].From, out[i].To)
 	return out, nil
-}
-
-// Progress summarises a path.
-type Progress struct {
-	Done      int
-	Skipped   int
-	Total     int
-	HoursLeft int
-	Next      *Step // first step still to do; nil when the path is finished
-}
-
-// Percent is the share of steps that no longer need work, from 0 to 100.
-func (p Progress) Percent() int {
-	if p.Total == 0 {
-		return 0
-	}
-	return (p.Done + p.Skipped) * 100 / p.Total
-}
-
-// Finished reports whether a non-empty path has no step left to do.
-func (p Progress) Finished() bool {
-	return p.Total > 0 && p.Next == nil
-}
-
-// Summarize counts progress and finds the next step.
-func Summarize(steps []Step) Progress {
-	p := Progress{Total: len(steps)}
-	for i, st := range steps {
-		switch st.Status {
-		case Done:
-			p.Done++
-		case Skipped:
-			p.Skipped++
-		default:
-			p.HoursLeft += st.Hours
-			if p.Next == nil {
-				p.Next = &steps[i]
-			}
-		}
-	}
-	return p
 }

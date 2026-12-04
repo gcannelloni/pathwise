@@ -1,4 +1,4 @@
-module github.com/randomcash/pathwise
+module github.com/gcannelloni/pathwise
 
 go 1.27.4
 

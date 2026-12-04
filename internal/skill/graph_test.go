@@ -5,8 +5,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/randomcash/pathwise"
-	"github.com/randomcash/pathwise/internal/skill"
+	"github.com/gcannelloni/pathwise"
+	"github.com/gcannelloni/pathwise/internal/skill"
 )
 
 func names(skills []skill.Skill) string {

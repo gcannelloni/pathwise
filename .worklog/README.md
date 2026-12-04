@@ -79,6 +79,18 @@ git log --oneline -- .worklog/README.md
 - **Commits:** filled in as they land
 - **Looking back:** to be filled in on day 5
 
+### D6. A 200-line cap per Go file, enforced by a test
+
+- **When:** day 1
+- **Area:** tooling, agent setup
+- **Context:** within the first hours the agent had produced a 474-line store file and a 411-line service file. Files that size are hard to review when I do not know the language well, and agents tend to keep appending to whatever file is open.
+- **Options considered:** trust review; add `golangci-lint` with a file-length linter; a shell script in a hook; a Go test that walks the repository.
+- **Choice:** a hard cap of 200 lines for every `.go` file, tests included, checked together with `gofmt` by `quality_test.go`. `make check`, a pre-commit hook and a GitHub Actions workflow all run `go vet` and `go test`.
+- **Why:** a test needs no tool beyond the Go toolchain, so the gate runs the same for me, the agent, the hook and CI. A small cap forces files to be split by topic, which is also how Go packages are usually laid out. Trade-off: more files, and now and then a split that exists only to satisfy the number.
+- **Agent's role:** I set the rule and the number after seeing the file sizes. The agent proposed the test-based check over a linter, split the five files that were over the cap, and confirmed the test fails on a 201-line file.
+- **Commits:** filled in as they land
+- **Looking back:** to be filled in on day 5
+
 ## Anything else
 
 To be filled in before submission.
