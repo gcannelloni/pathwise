@@ -28,7 +28,7 @@ git log --oneline -- .worklog/README.md
 - **Choice:** HTTP server with server-rendered pages and a JSON API on the same service layer.
 - **Why:** a page shows profile, gap and path at once, which a terminal cannot do in a short video. `net/http` and `html/template` are the standard library's home ground, so no web framework or JavaScript build is needed. Trade-off: more code than a CLI.
 - **Agent's role:** the agent laid out the three options with a recommendation; I picked the recommended one.
-- **Commits:** `647cec6`
+- **Commits:** `647cec6`, `8665eb3`
 - **Looking back:** to be filled in on day 5
 
 ### D2. The agent feature is a skip advisor
@@ -40,7 +40,7 @@ git log --oneline -- .worklog/README.md
 - **Choice:** skip advisor. Its output is a suggestion per step that the user applies or ignores.
 - **Why:** it has a clear before and after on one screen, and one request with a structured answer is easier to validate and to fall back from than a multi-turn chat. It also matches the hackathon itself: a developer moving to a new stack mostly needs to know what carries over.
 - **Agent's role:** the agent proposed the three options from the brief's examples and recommended this one; I agreed.
-- **Commits:** filled in as they land
+- **Commits:** `8665eb3`
 - **Looking back:** to be filled in on day 5
 
 ### D3. Reach the LLM through coding-agent CLIs, not an API key
@@ -52,7 +52,7 @@ git log --oneline -- .worklog/README.md
 - **Choice:** headless CLIs behind one small interface, with Claude and opencode both supported and selectable by flag.
 - **Why:** no key exists anywhere, so none can leak. Two backends prove the interface is real, and anyone can run the demo with opencode at no cost. Trade-off: a process start per request, and the output is free text that the service must parse and validate itself.
 - **Agent's role:** the agent recommended the Claude API with a key in an environment variable. I overruled it and asked for subscription-based Claude plus opencode. The agent then checked that both CLIs answer headless and return parseable output before building on them.
-- **Commits:** filled in as they land
+- **Commits:** `8665eb3`
 - **Looking back:** to be filled in on day 5
 
 ### D4. The path is stored and reconciled against a recomputed gap
@@ -100,7 +100,7 @@ git log --oneline -- .worklog/README.md
 - **Choice:** one timeout for the whole request; one retry, only when the answer was unusable; every suggestion checked against the real steps (unknown step, unknown verdict, no reason, hours that do not shorten are dropped); on failure, rules over the skill graph answer instead and the page says which advisor spoke and why. Advice never changes the path until the user applies it.
 - **Why:** the user asked a question and should get an answer either way, but must be able to tell a model's judgement from a rule. Not retrying timeouts keeps the wait bounded. Trade-off: the fallback only knows parents, children and siblings, so its advice is thin.
 - **Agent's role:** the agent designed the validation and fallback and tested them with a scripted model and fake CLIs. It then ran the real thing three ways: Claude (13 s), opencode (35 s) and a forced 300 ms timeout, which fell back as intended. I had asked for the LLM failure case to be covered; the design is the agent's.
-- **Commits:** filled in as they land
+- **Commits:** `8665eb3`
 - **Looking back:** to be filled in on day 5
 
 ## Anything else
