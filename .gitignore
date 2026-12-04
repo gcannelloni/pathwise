@@ -1,0 +1,13 @@
+# build output
+/pathwise
+/bin/
+
+# local data
+*.db
+*.db-*
+
+# never commit secrets
+.env
+.env.*
+
+.DS_Store
