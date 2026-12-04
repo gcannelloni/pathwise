@@ -1,80 +1,72 @@
 # Work log
 
-Record the decisions that shaped your solution, and why you made them. Pick real choices you had to weigh, not every small step. Judges and reviewers read this alongside your code, demo and agent files.
-
-Keep it short: a few lines per field is enough. Don't put your name or other personal details in this file.
-
-## Linking decisions to your git history
-
-Every decision must be traceable in your commits. Follow these three rules:
-
-1. **Give each decision an ID**: `D1`, `D2`, `D3`, and so on, in the order you make them.
-2. **Log it when you make it.** Add the entry to this file in the same commit as the first code that carries the decision out, or in an earlier commit. Don't write the log at the end.
-3. **Tag every commit that carries the decision out** with a trailer on the last line of the commit message:
-
-   ```
-   Add retry wrapper for outbound HTTP calls
-
-   Decision: D4
-   ```
-
-   A commit that carries out more than one decision gets one trailer line per decision.
-
-Don't squash, rebase or force-push your history, because that removes the link between this log and your code.
-
-Check your links before you submit:
+Decisions that shaped the solution, logged when they were made. Each commit that carries one out ends with a `Decision: Dn` trailer:
 
 ```
 git log --grep="Decision: D4" --oneline
 git log --oneline -- .worklog/README.md
 ```
 
-The first command should list the commits for that decision. The second should show this file growing over the five days, not appearing in one commit at the end.
-
 ## About your build
 
 | | |
 |---|---|
-| Stack you built in | |
-| Interface (API, CLI, UI, other) | |
-| Coding agent(s) and model(s) | |
-| LLM used in the agent feature | |
-| Extensions built, if any | |
+| Stack you built in | Go (close tier from a Rust home stack) |
+| Interface (API, CLI, UI, other) | Server-rendered web UI plus a JSON API, one binary |
+| Coding agent(s) and model(s) | Claude Code, Claude Fable 5.2 |
+| LLM used in the agent feature | To be filled when D3 is carried out |
+| Extensions built, if any | None yet |
 
 ## Decisions
 
-Copy the block below once per decision.
-
-### D1. Title of the decision
-
-- **When:** day 1, 2, 3, 4 or 5
-- **Area:** for example architecture, data, testing, tooling, interface, agent setup
-- **Context:** what problem or question you faced
-- **Options considered:** the alternatives you weighed, at least two
-- **Choice:** what you went with
-- **Why:** the reasons, including trade-offs you accepted
-- **Agent's role:** what you asked your coding agent to do here, and where you steered, corrected or overruled it
-- **Commits:** short hashes of the commits tagged `Decision: D1`, filled in as you go
-- **Looking back:** would you decide the same way? What would you change with more time?
-
----
-
-### Example
-
-*Delete this example before you submit.*
-
-### D1. Use one shared formatter config instead of editor defaults
+### D1. Server-rendered UI and JSON API from one `net/http` binary
 
 - **When:** day 1
-- **Area:** tooling
-- **Context:** files written by the agent and by me were formatted differently, which made diffs noisy.
-- **Options considered:** rely on editor defaults; add a formatter with a config file in the repo.
-- **Choice:** a formatter with a config file, run before every commit.
-- **Why:** clean diffs make the agent's changes easier to review. Trade-off: one extra setup step.
-- **Agent's role:** I asked the agent to add the config and reformat the repo, then checked that only whitespace changed.
-- **Commits:** `a1b2c3d`, `e4f5a6b`
-- **Looking back:** same choice. I'd set it up before the first commit next time.
+- **Area:** interface
+- **Context:** any interface is allowed, but all five capabilities must be visible in a three-minute screen recording, and the code is scored on how idiomatic it is in Go.
+- **Options considered:** CLI with subcommands; JSON API demoed with curl; HTTP server with `html/template` pages plus JSON endpoints.
+- **Choice:** HTTP server with server-rendered pages and a JSON API on the same service layer.
+- **Why:** a page shows profile, gap and path at once, which a terminal cannot do in a short video. `net/http` and `html/template` are the standard library's home ground, so no web framework or JavaScript build is needed. Trade-off: more code than a CLI.
+- **Agent's role:** the agent laid out the three options with a recommendation; I picked the recommended one.
+- **Commits:** filled in as they land
+- **Looking back:** to be filled in on day 5
+
+### D2. The agent feature is a skip advisor
+
+- **When:** day 1
+- **Area:** agent feature
+- **Context:** one capability must show how an LLM changes the experience, and it is scored on how well it works, including when the LLM call fails.
+- **Options considered:** skip advisor (the LLM marks steps to skip or shorten because knowledge carries over from skills already held); order debate (a chat that argues about step order); time-boxed sessions (steps cut into 20-minute slots).
+- **Choice:** skip advisor. Its output is a suggestion per step that the user applies or ignores.
+- **Why:** it has a clear before and after on one screen, and one request with a structured answer is easier to validate and to fall back from than a multi-turn chat. It also matches the hackathon itself: a developer moving to a new stack mostly needs to know what carries over.
+- **Agent's role:** the agent proposed the three options from the brief's examples and recommended this one; I agreed.
+- **Commits:** filled in as they land
+- **Looking back:** to be filled in on day 5
+
+### D3. Reach the LLM through coding-agent CLIs, not an API key
+
+- **When:** day 1
+- **Area:** agent feature, tooling
+- **Context:** the service needs an LLM, and the rules forbid any secret in the repo, the logs or the stored data.
+- **Options considered:** Claude API through the Go SDK with a key in the environment; OpenAI API the same way; a local model through Ollama; headless coding-agent CLIs (`claude -p` on a Claude subscription, `opencode run` with its free models).
+- **Choice:** headless CLIs behind one small interface, with Claude and opencode both supported and selectable by flag.
+- **Why:** no key exists anywhere, so none can leak. Two backends prove the interface is real, and anyone can run the demo with opencode at no cost. Trade-off: a process start per request, and the output is free text that the service must parse and validate itself.
+- **Agent's role:** the agent recommended the Claude API with a key in an environment variable. I overruled it and asked for subscription-based Claude plus opencode. The agent then checked that both CLIs answer headless and return parseable output before building on them.
+- **Commits:** filled in as they land
+- **Looking back:** to be filled in on day 5
+
+### D4. The path is stored and reconciled against a recomputed gap
+
+- **When:** day 1
+- **Area:** architecture, data
+- **Context:** progress check must say what happens when the path changes. Finishing a step raises the profile level, which removes that skill from the gap, so a path derived only from the gap would lose its own history.
+- **Options considered:** recompute the path from the gap on every request and store only completions; store immutable path versions and diff them; store one path per user and reconcile it against the gap after every change.
+- **Choice:** store the steps, and after each profile or goal change run a pure function `plan.Reconcile(steps, gap)` that returns the new steps and a list of changes (added, removed, retargeted, reopened).
+- **Why:** finished steps stay finished, open steps keep their adjustments, and the change list is exactly what the user needs to see. The function has no I/O, so table-driven tests cover it. Trade-off: steps and gap can disagree if reconciling is ever forgotten, so one service method must own it.
+- **Agent's role:** the agent designed this and wrote it with tests; I had not weighed in on it at the time of this commit.
+- **Commits:** filled in as they land
+- **Looking back:** to be filled in on day 5
 
 ## Anything else
 
-Optional: known limitations, shortcuts you took because of the five-day window, or what you'd build next.
+To be filled in before submission.
