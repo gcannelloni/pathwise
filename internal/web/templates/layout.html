@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{block "title" .}}Pathwise{{end}}</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <header class="top">
+    <a class="brand" href="/">Pathwise</a>
+    <span class="tagline">what you know → where you want to be</span>
+  </header>
+  <main>
+    {{if .Error}}<p class="flash" role="alert">{{.Error}}</p>{{end}}
+    {{block "main" .}}{{end}}
+  </main>
+</body>
+</html>

@@ -1,0 +1,164 @@
+{{define "title"}}Pathwise · {{.User.Name}}{{end}}
+{{define "main"}}
+{{$base := printf "/users/%d" .User.ID}}
+<h1>{{.User.Name}}</h1>
+<nav class="steps-nav">
+  <a href="#profile">1 Profile</a><a href="#goal">2 Goal</a><a href="#gap">3 Gap</a><a href="#path">4 Path</a>
+</nav>
+
+<section class="card" id="profile">
+  <h2>Skill profile</h2>
+  {{if .Holdings}}
+  <table>
+    <thead><tr><th>Skill</th><th>Level</th><th>Experience</th><th></th></tr></thead>
+    <tbody>
+    {{range .Holdings}}
+      <tr>
+        <td>{{.Skill.Name}}{{if .Skill.Custom}} <span class="badge">custom</span>{{end}}</td>
+        <td><span class="level level-{{.Level}}">{{.Level}}</span></td>
+        <td>{{if .Years}}{{.Years}} y{{else}}<span class="muted">–</span>{{end}}</td>
+        <td class="end"><form method="post" action="{{$base}}/skills/{{.Skill.ID}}/delete"><button class="link">remove</button></form></td>
+      </tr>
+    {{end}}
+    </tbody>
+  </table>
+  {{else}}
+  <p class="muted">No skills yet. Add what you already know.</p>
+  {{end}}
+  <form method="post" action="{{$base}}/skills" class="row">
+    {{template "skill-picker" .}}
+    <label>Level
+      <select name="level">{{range .Levels}}<option>{{.}}</option>{{end}}</select>
+    </label>
+    <label>Years <input name="years" type="number" min="0" max="60" step="0.5" class="narrow"></label>
+    <button>Save skill</button>
+  </form>
+</section>
+
+<section class="card" id="goal">
+  <h2>Goal</h2>
+  <form method="post" action="{{$base}}/goal" class="row">
+    <label>Kind
+      <select name="kind">{{range .Kinds}}<option {{if $.Goal}}{{if eq . $.Goal.Kind}}selected{{end}}{{end}}>{{.}}</option>{{end}}</select>
+    </label>
+    <label class="grow">Title <input name="title" required maxlength="80" placeholder="Backend developer in a Node.js team" value="{{if .Goal}}{{.Goal.Title}}{{end}}"></label>
+    <label>Target level
+      <select name="level">{{range .Levels}}<option {{if $.Goal}}{{if eq . $.Goal.Level}}selected{{end}}{{else}}{{if eq .String "intermediate"}}selected{{end}}{{end}}>{{.}}</option>{{end}}</select>
+    </label>
+    <button>Save goal</button>
+  </form>
+  <form method="post" action="{{$base}}/goal/template" class="row">
+    <label>Or start from a role
+      <select name="template">{{range .Templates}}<option value="{{.Key}}">{{.Title}}</option>{{end}}</select>
+    </label>
+    <button class="secondary">Use role</button>
+  </form>
+  {{if .Targets}}
+  <p class="chips"><span class="muted">Target skills:</span>
+    {{range .Targets}}<span class="chip">{{.Name}}<form method="post" action="{{$base}}/targets/{{.ID}}/delete"><button class="x" title="Remove target">×</button></form></span>{{end}}
+  </p>
+  {{end}}
+</section>
+
+<section class="card" id="gap">
+  <h2>Gap analysis</h2>
+  {{if not .Goal}}
+  <p class="muted">Set a goal to see what is missing.</p>
+  {{else}}
+  {{if .Gap.Missing}}
+  <table>
+    <thead><tr><th>Missing skill</th><th>You have</th><th>You need</th><th>Why</th><th></th></tr></thead>
+    <tbody>
+    {{range .Gap.Missing}}
+      <tr>
+        <td>{{.Skill.Name}}{{with lineage $.Graph .Skill.ID}} <span class="muted small">{{.}}</span>{{end}}</td>
+        <td><span class="level level-{{.Have}}">{{.Have}}</span></td>
+        <td><span class="level level-{{.Need}}">{{.Need}}</span></td>
+        <td class="small">{{if .Target}}target of the goal{{end}}{{if and .Target .For}}; {{end}}{{if .For}}prerequisite of {{join .For ", "}}{{end}}</td>
+        <td class="end"><form method="post" action="{{$base}}/gap/{{.Skill.ID}}/exclude"><button class="link">remove</button></form></td>
+      </tr>
+    {{end}}
+    </tbody>
+  </table>
+  {{else}}
+  <p class="muted">{{if .Targets}}Nothing is missing for this goal.{{else}}Add target skills, or start from a role above.{{end}}</p>
+  {{end}}
+  {{if .Gap.Covered}}
+  <p class="chips"><span class="muted">Already covered:</span>
+    {{range .Gap.Covered}}<span class="chip ok">{{.Skill.Name}} · {{.Have}}</span>{{end}}
+  </p>
+  {{end}}
+  {{if .Gap.Excluded}}
+  <p class="chips"><span class="muted">Removed by you:</span>
+    {{range .Gap.Excluded}}<span class="chip off">{{.Name}}<form method="post" action="{{$base}}/gap/{{.ID}}/include"><button class="x" title="Put back">↺</button></form></span>{{end}}
+  </p>
+  {{end}}
+  <form method="post" action="{{$base}}/targets" class="row">
+    {{template "skill-picker" .}}
+    <button>Add to goal</button>
+  </form>
+  {{end}}
+</section>
+
+<section class="card" id="path">
+  <h2>Learning path</h2>
+  {{if not .Steps}}
+  <p class="muted">The path appears once the gap has missing skills.</p>
+  {{else}}
+  <div class="progress" role="progressbar" aria-valuenow="{{.Progress.Percent}}" aria-valuemin="0" aria-valuemax="100">
+    <div style="width: {{.Progress.Percent}}%"></div>
+  </div>
+  <p class="small">{{.Progress.Done}} done{{if .Progress.Skipped}}, {{.Progress.Skipped}} skipped{{end}} of {{.Progress.Total}} steps · about {{.Progress.HoursLeft}} h left</p>
+  {{if .Progress.Finished}}
+  <p class="next done">Path complete. Change the goal to keep going.</p>
+  {{else}}{{with .Progress.Next}}
+  <p class="next"><strong>Next up:</strong> {{.Name}}, from {{.From}} to {{.To}} · about {{.Hours}} h</p>
+  {{end}}{{end}}
+  <ol class="path">
+    {{range .Steps}}
+    <li class="step {{.Status}}">
+      <div>
+        <strong>{{.Name}}</strong>
+        <span class="small muted">{{.From}} → {{.To}} · {{.Hours}} h</span>
+        {{if .Note}}<p class="note">{{.Note}}</p>{{end}}
+      </div>
+      {{if eq .Status "todo"}}
+      <form method="post" action="{{$base}}/steps/{{.SkillID}}/complete"><button>Mark done</button></form>
+      {{else if eq .Status "skipped"}}
+      <form method="post" action="{{$base}}/steps/{{.SkillID}}/restore"><span class="badge">skipped</span> <button class="link">restore</button></form>
+      {{else}}
+      <span class="badge ok">done {{.DoneAt.Format "2 Jan"}}</span>
+      {{end}}
+    </li>
+    {{end}}
+  </ol>
+  {{end}}
+  {{if .History}}
+  <details class="history" open>
+    <summary>What changed</summary>
+    <ul>
+      {{range .History}}<li><time>{{.At.Format "2 Jan 15:04"}}</time> <span class="badge kind-{{.Kind}}">{{.Kind}}</span> {{.Skill}} <span class="muted">{{.Detail}}</span></li>{{end}}
+    </ul>
+  </details>
+  {{end}}
+</section>
+{{end}}
+
+{{define "skill-picker"}}
+<label>Skill
+  <select name="skill_id">
+    <option value="">choose…</option>
+    {{range .Skills}}<option value="{{.ID}}">{{.Name}}</option>{{end}}
+  </select>
+</label>
+<details class="new-skill">
+  <summary>not in the list?</summary>
+  <label>New skill <input name="new_skill" maxlength="80" placeholder="Rust"></label>
+  <label>Part of
+    <select name="parent_id">
+      <option value="">nothing</option>
+      {{range .Skills}}<option value="{{.ID}}">{{.Name}}</option>{{end}}
+    </select>
+  </label>
+</details>
+{{end}}
