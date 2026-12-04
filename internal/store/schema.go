@@ -54,4 +54,9 @@ var migrations = []string{
 		skill   TEXT NOT NULL,
 		detail  TEXT NOT NULL
 	);`,
+	// The advisor's last report per user, stored as the JSON it is served as.
+	`CREATE TABLE advice (
+		user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+		report  TEXT NOT NULL
+	);`,
 }

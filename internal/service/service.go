@@ -11,6 +11,7 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"github.com/gcannelloni/pathwise/internal/advisor"
 	"github.com/gcannelloni/pathwise/internal/skill"
 	"github.com/gcannelloni/pathwise/internal/store"
 )
@@ -30,13 +31,14 @@ const (
 
 // Service implements the use cases of the application.
 type Service struct {
-	store *store.Store
-	now   func() time.Time
+	store   *store.Store
+	advisor advisor.Advisor
+	now     func() time.Time
 }
 
-// New returns a Service backed by st.
-func New(st *store.Store) *Service {
-	return &Service{store: st, now: time.Now}
+// New returns a Service backed by st that takes its advice from adv.
+func New(st *store.Store, adv advisor.Advisor) *Service {
+	return &Service{store: st, advisor: adv, now: time.Now}
 }
 
 // Graph loads the current skill graph, custom skills included.

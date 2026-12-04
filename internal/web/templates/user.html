@@ -54,9 +54,9 @@
     <button class="secondary">Use role</button>
   </form>
   {{if .Targets}}
-  <p class="chips"><span class="muted">Target skills:</span>
+  <div class="chips"><span class="muted">Target skills:</span>
     {{range .Targets}}<span class="chip">{{.Name}}<form method="post" action="{{$base}}/targets/{{.ID}}/delete"><button class="x" title="Remove target">×</button></form></span>{{end}}
-  </p>
+  </div>
   {{end}}
 </section>
 
@@ -84,14 +84,14 @@
   <p class="muted">{{if .Targets}}Nothing is missing for this goal.{{else}}Add target skills, or start from a role above.{{end}}</p>
   {{end}}
   {{if .Gap.Covered}}
-  <p class="chips"><span class="muted">Already covered:</span>
+  <div class="chips"><span class="muted">Already covered:</span>
     {{range .Gap.Covered}}<span class="chip ok">{{.Skill.Name}} · {{.Have}}</span>{{end}}
-  </p>
+  </div>
   {{end}}
   {{if .Gap.Excluded}}
-  <p class="chips"><span class="muted">Removed by you:</span>
+  <div class="chips"><span class="muted">Removed by you:</span>
     {{range .Gap.Excluded}}<span class="chip off">{{.Name}}<form method="post" action="{{$base}}/gap/{{.ID}}/include"><button class="x" title="Put back">↺</button></form></span>{{end}}
-  </p>
+  </div>
   {{end}}
   <form method="post" action="{{$base}}/targets" class="row">
     {{template "skill-picker" .}}
@@ -114,6 +114,16 @@
   {{else}}{{with .Progress.Next}}
   <p class="next"><strong>Next up:</strong> {{.Name}}, from {{.From}} to {{.To}} · about {{.Hours}} h</p>
   {{end}}{{end}}
+  <div class="advisor">
+    <form method="post" action="{{$base}}/advice" onsubmit="this.querySelector('button').textContent='Asking the advisor…'">
+      <button class="secondary">{{if .Advice}}Ask the advisor again{{else}}Ask the advisor what I can skip{{end}}</button>
+      <span class="muted small">Compares the open steps with what you already know.</span>
+    </form>
+    {{with .Advice}}
+    {{if .Degraded}}<p class="flash" role="status">{{.Degraded}} These suggestions come from the skill graph instead.</p>{{end}}
+    <p class="small"><span class="badge source">advice from {{.Source}}</span> {{.Summary}}</p>
+    {{end}}
+  </div>
   <ol class="path">
     {{range .Steps}}
     <li class="step {{.Status}}">
@@ -121,6 +131,13 @@
         <strong>{{.Name}}</strong>
         <span class="small muted">{{.From}} → {{.To}} · {{.Hours}} h</span>
         {{if .Note}}<p class="note">{{.Note}}</p>{{end}}
+        {{with $.Suggestion .SkillID}}
+        <div class="suggestion {{.Verdict}}">
+          <span class="badge">{{.Verdict}}{{if eq .Verdict "shorten"}} to {{.Hours}} h{{end}}</span>
+          {{.Reason}}{{if .Focus}} <em>Focus: {{.Focus}}</em>{{end}}
+          {{if ne .Verdict "keep"}}<form method="post" action="{{$base}}/advice/{{.SkillID}}/apply"><button class="link">apply</button></form>{{end}}
+        </div>
+        {{end}}
       </div>
       {{if eq .Status "todo"}}
       <form method="post" action="{{$base}}/steps/{{.SkillID}}/complete"><button>Mark done</button></form>

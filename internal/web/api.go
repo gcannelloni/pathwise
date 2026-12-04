@@ -23,6 +23,8 @@ func (s *Server) routeAPI(mux *http.ServeMux) {
 	mux.HandleFunc("PUT /api/v1/users/{user}/gap/excluded/{skill}", s.apiUser(onSkill(s.svc.Exclude)))
 	mux.HandleFunc("DELETE /api/v1/users/{user}/gap/excluded/{skill}", s.apiUser(onSkill(s.svc.Include)))
 	mux.HandleFunc("POST /api/v1/users/{user}/steps/{skill}/complete", s.apiUser(onSkill(s.completeStep)))
+	mux.HandleFunc("POST /api/v1/users/{user}/advice", s.apiUser(s.advise))
+	mux.HandleFunc("POST /api/v1/users/{user}/advice/{skill}/apply", s.apiUser(onSkill(s.svc.ApplySuggestion)))
 }
 
 func (s *Server) writeJSON(w http.ResponseWriter, status int, v any) {

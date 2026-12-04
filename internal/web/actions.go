@@ -76,3 +76,9 @@ func (s *Server) completeStep(ctx context.Context, userID int64, skillID int) er
 	_, err := s.svc.CompleteStep(ctx, userID, skillID)
 	return err
 }
+
+// advise asks the advisor and stores its report; the page then shows it.
+func (s *Server) advise(r *http.Request, userID int64) error {
+	_, err := s.svc.Advise(r.Context(), userID)
+	return err
+}

@@ -14,7 +14,7 @@ git log --oneline -- .worklog/README.md
 | Stack you built in | Go (close tier from a Rust home stack) |
 | Interface (API, CLI, UI, other) | Server-rendered web UI plus a JSON API, one binary |
 | Coding agent(s) and model(s) | Claude Code, Claude Fable 5.2 |
-| LLM used in the agent feature | To be filled when D3 is carried out |
+| LLM used in the agent feature | Claude (Haiku through `claude -p`) or opencode free models through `opencode run`; skill-graph rules as fallback |
 | Extensions built, if any | None yet |
 
 ## Decisions
@@ -28,7 +28,7 @@ git log --oneline -- .worklog/README.md
 - **Choice:** HTTP server with server-rendered pages and a JSON API on the same service layer.
 - **Why:** a page shows profile, gap and path at once, which a terminal cannot do in a short video. `net/http` and `html/template` are the standard library's home ground, so no web framework or JavaScript build is needed. Trade-off: more code than a CLI.
 - **Agent's role:** the agent laid out the three options with a recommendation; I picked the recommended one.
-- **Commits:** filled in as they land
+- **Commits:** `647cec6`
 - **Looking back:** to be filled in on day 5
 
 ### D2. The agent feature is a skip advisor
@@ -64,7 +64,7 @@ git log --oneline -- .worklog/README.md
 - **Choice:** store the steps, and after each profile or goal change run a pure function `plan.Reconcile(steps, gap)` that returns the new steps and a list of changes (added, removed, retargeted, reopened).
 - **Why:** finished steps stay finished, open steps keep their adjustments, and the change list is exactly what the user needs to see. The function has no I/O, so table-driven tests cover it. Trade-off: steps and gap can disagree if reconciling is ever forgotten, so one service method must own it.
 - **Agent's role:** the agent designed this and wrote it with tests; I had not weighed in on it at the time of this commit.
-- **Commits:** filled in as they land
+- **Commits:** `3fe4d70`, `647cec6`
 - **Looking back:** to be filled in on day 5
 
 ### D5. SQLite through `database/sql` with a pure-Go driver
@@ -76,7 +76,7 @@ git log --oneline -- .worklog/README.md
 - **Choice:** SQLite through `database/sql` with `modernc.org/sqlite`, plain SQL, and migrations counted in `PRAGMA user_version`.
 - **Why:** `go run` works with no C compiler, no Docker and no server to start. Foreign keys and check constraints guard the data, and replacing a path is one transaction. Plain SQL over an ORM keeps the code close to what the standard library expects. Trade-off: the driver is slower than the cgo one and pulls in the project's only large dependency tree.
 - **Agent's role:** the agent chose this and wrote the store and its tests; I had not weighed in on it at the time of this commit.
-- **Commits:** filled in as they land
+- **Commits:** `4da83ee`
 - **Looking back:** to be filled in on day 5
 
 ### D6. A 200-line cap per Go file, enforced by a test
@@ -88,6 +88,18 @@ git log --oneline -- .worklog/README.md
 - **Choice:** a hard cap of 200 lines for every `.go` file, tests included, checked together with `gofmt` by `quality_test.go`. `make check`, a pre-commit hook and a GitHub Actions workflow all run `go vet` and `go test`.
 - **Why:** a test needs no tool beyond the Go toolchain, so the gate runs the same for me, the agent, the hook and CI. A small cap forces files to be split by topic, which is also how Go packages are usually laid out. Trade-off: more files, and now and then a split that exists only to satisfy the number.
 - **Agent's role:** I set the rule and the number after seeing the file sizes. The agent proposed the test-based check over a linter, split the five files that were over the cap, and confirmed the test fails on a 201-line file.
+- **Commits:** `bbde2af`
+- **Looking back:** to be filled in on day 5
+
+### D7. Treat the LLM answer as untrusted, and always answer the user
+
+- **When:** day 1
+- **Area:** agent feature, testing
+- **Context:** the agent feature is scored on how it behaves when the LLM call fails. A CLI can be missing, hang, exit with an error, or return prose instead of JSON.
+- **Options considered:** show an error and let the user retry; retry until it works; validate the answer and fall back to a deterministic advisor.
+- **Choice:** one timeout for the whole request; one retry, only when the answer was unusable; every suggestion checked against the real steps (unknown step, unknown verdict, no reason, hours that do not shorten are dropped); on failure, rules over the skill graph answer instead and the page says which advisor spoke and why. Advice never changes the path until the user applies it.
+- **Why:** the user asked a question and should get an answer either way, but must be able to tell a model's judgement from a rule. Not retrying timeouts keeps the wait bounded. Trade-off: the fallback only knows parents, children and siblings, so its advice is thin.
+- **Agent's role:** the agent designed the validation and fallback and tested them with a scripted model and fake CLIs. It then ran the real thing three ways: Claude (13 s), opencode (35 s) and a forced 300 ms timeout, which fell back as intended. I had asked for the LLM failure case to be covered; the design is the agent's.
 - **Commits:** filled in as they land
 - **Looking back:** to be filled in on day 5
 

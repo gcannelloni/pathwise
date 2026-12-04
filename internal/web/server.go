@@ -68,6 +68,9 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /users/{user}/steps/{skill}/complete", s.action("path", onSkill(s.completeStep)))
 	mux.HandleFunc("POST /users/{user}/steps/{skill}/restore", s.action("path", onSkill(s.svc.RestoreStep)))
 
+	mux.HandleFunc("POST /users/{user}/advice", s.action("path", s.advise))
+	mux.HandleFunc("POST /users/{user}/advice/{skill}/apply", s.action("path", onSkill(s.svc.ApplySuggestion)))
+
 	s.routeAPI(mux)
 	return s.recoverPanic(s.logRequests(mux))
 }

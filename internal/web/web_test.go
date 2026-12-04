@@ -13,6 +13,7 @@ import (
 	"testing"
 
 	"github.com/gcannelloni/pathwise"
+	"github.com/gcannelloni/pathwise/internal/advisor"
 	"github.com/gcannelloni/pathwise/internal/service"
 	"github.com/gcannelloni/pathwise/internal/skill"
 	"github.com/gcannelloni/pathwise/internal/store"
@@ -36,7 +37,7 @@ func newServer(t *testing.T) (*httptest.Server, *http.Client) {
 	if err := st.SeedSkills(ctx, starter); err != nil {
 		t.Fatal(err)
 	}
-	srv, err := web.New(service.New(st), slog.New(slog.DiscardHandler))
+	srv, err := web.New(service.New(st, advisor.Graph{}), slog.New(slog.DiscardHandler))
 	if err != nil {
 		t.Fatal(err)
 	}

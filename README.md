@@ -1,75 +1,92 @@
-# Go beyond your stack  
+# Pathwise
 
-**Build learning paths in an unfamiliar stack**
+Tell it what you know and where you want to be. It works out what is missing, lays out a path, tracks your progress, and asks an LLM which steps you can skip because the knowledge carries over from skills you already have.
 
-This repo contains the info to get you started with this challenge and submit your solution.
+Entry for the Proxify hackathon "Go beyond your stack". The challenge brief is in [docs/challenge.md](docs/challenge.md).
 
-Questions go to the [#hackathon-2026](https://proxify.slack.com/archives/C0CM2646JDD) channel in the network Slack.
+**Stack: Go.** Standard library `net/http` and `html/template`, SQLite through `database/sql`. One dependency: the pure-Go driver `modernc.org/sqlite`.
 
-## Your distance and stacks
+## Run it
 
-Your distance (close, medium, or far) and available stacks are on your dashboard in the Proxify Hackathons app. Pick one stack for your solution and start building with it.
+You need Go 1.27 or newer. Nothing else: no C compiler, no Docker, no API key.
 
-## In this repo
+```sh
+git clone https://github.com/gcannelloni/pathwise && cd pathwise
+go run ./cmd/pathwise
+```
 
-- **`README.md`**: the one you and your agents are reading now.
-- **`skills.json`:** the skill graph, a simplified version of Proxify's skill taxonomy.
-- **`.worklog/README.md`:** the work log template.
-- **`STACK_TIERS.md`:** the stack tiers table, showing the stacks in each distance for every home stack.
+Open <http://127.0.0.1:8080>. Data lives in `pathwise.db` in the current directory; delete the file to start over.
 
-Clone this repo, then copy these files into your own new repository and build there. You can't push to this one. Your first commit in your own repository comes after kick-off.
+| Flag | Default | Meaning |
+|---|---|---|
+| `-addr` | `127.0.0.1:8080` | Address to listen on |
+| `-db` | `pathwise.db` | SQLite database file |
+| `-llm` | `claude` | LLM behind the advisor: `claude`, `opencode` or `none` |
+| `-llm-model` | the backend's own | Model name passed to the backend |
+| `-llm-timeout` | `1m0s` | How long the advisor waits for the LLM |
 
-## What you need
+### The LLM needs no key
 
-You need git and a coding agent signed in with your own account.
+The advisor calls a coding-agent CLI that is already logged in on your machine, so this program never reads or stores a secret.
 
-**Never keep a secret.** No keys, tokens or `.env` values in your repo, your logs or the data your service stores.
+- `-llm claude` runs [Claude Code](https://claude.com/claude-code) in print mode (`claude -p`) on your Claude login.
+- `-llm opencode` runs [opencode](https://opencode.ai) (`opencode run`). With no login it uses opencode's free models. They are slower, so add `-llm-timeout 2m`.
+- `-llm none` uses no LLM at all.
 
-## The five core capabilities of your solution
+If the CLI is missing, slow, or answers with something unusable, the advisor falls back to rules over the skill graph and the page says so. To see that happen, run with `-llm-timeout 1ms`.
 
-All five core capabilities must be shown working on screen in your demo.
+## The five core capabilities
 
-| Capability | It must |
+| Capability | Where to see it |
 |---|---|
-| Skill profile | Store skills, levels, experience and goal (a role, a project or a new stack) of users. |
-| Gap analysis | List the skills missing for the goal, starting from the skill graph. Additional skills can be added or removed. |
-| Learning path | Show the path to achieve the missing skills. |
-| Progress check | Tell when a step is done, what comes next, and what happens if the path changes. |
-| Agent feature | Show how the use of LLM/agent changes the experience. |
+| Skill profile | **Profile** and **Goal** sections: skills with level and years, including skills that are not in the graph; a goal that is a role, a project or a stack. Stored per user in SQLite. |
+| Gap analysis | **Gap** section: target skills plus their ancestors in the skill graph, compared with the profile. Add any skill to the goal, remove any from the gap, put it back. |
+| Learning path | **Path** section: one step per missing skill, prerequisites first, with levels and estimated hours. |
+| Progress check | **Mark done** finishes a step, raises that skill in the profile and names the next step. When the profile or goal changes, the path is reconciled and **What changed** lists every step added, removed, retargeted or reopened. Finished steps stay finished. |
+| Agent feature | **Ask the advisor what I can skip**: the LLM reads the profile and the open steps and suggests skip, shorten or keep for each, with the reason and what to focus on. Nothing changes until you press **apply**. |
 
-Judges score every entry the same way. Your video must show the five core capabilities working. Then we score how idiomatic your code is in the stack you built in, and how well your agent feature works, including when an LLM call fails.
+## JSON API
 
-## Extensions
+The pages and the API share one service layer. Every call that changes a user answers with that user's full overview.
 
-Done with the five core capabilities? Go further with features of your own, and show each one in your video. Extensions don't add points, but if two shortlisted entries are tied, the one with more extensions wins.
+```sh
+curl -s -X POST localhost:8080/api/v1/users -d '{"name":"Ada"}'
+curl -s -X PUT  localhost:8080/api/v1/users/1/skills/92 -d '{"level":"advanced","years":5}'
+curl -s -X PUT  localhost:8080/api/v1/users/1/goal -d '{"kind":"stack","title":"Nest backend","level":"intermediate","targets":[163,14]}'
+curl -s         localhost:8080/api/v1/users/1
+curl -s -X POST localhost:8080/api/v1/users/1/steps/7/complete
+curl -s -X POST localhost:8080/api/v1/users/1/advice
+curl -s -X POST localhost:8080/api/v1/users/1/advice/14/apply
+```
 
-## Interface and running it
+Also: `GET /api/v1/skills`, `GET /api/v1/users`, `DELETE /api/v1/users/{id}/skills/{skill}`, `PUT` and `DELETE /api/v1/users/{id}/gap/excluded/{skill}`.
 
-- Any interface works: API, command line or UI.
-- Your README explains how to run it locally.
+## Layout
 
-## Submission checklist
-
-| Item | What we need |
+| Path | What it holds |
 |---|---|
-| Repository | A link to your code in your own public repository. |
-| README | Names the stack you built in and explains how to run the service locally. |
-| Stack | The stack you built in, entered in the submission form. |
-| Demo video | Up to 3 minutes, screen recording only. All five core capabilities running on screen. Host it anywhere (YouTube, Vimeo, Loom) and send the link. |
-| Decision log | Your main decisions and why you made them. Use the template, keep it under 200 lines, and be kind to the humans that will read it. |
-| Agent files | Your agent configuration as it lives in your repo (for example AGENTS.md, hooks, plugins, a `.claude` folder), plus any session logs your tool keeps. There's no set format. Remove paths, emails and account IDs from your logs before you submit. |
-| Git history | Keep it as it is: don't squash, rebase or force-push. |
+| `cmd/pathwise` | Flags, wiring, graceful shutdown |
+| `internal/skill` | The skill graph and levels |
+| `internal/plan` | Pure logic: gap analysis, path reconciliation, progress |
+| `internal/store` | SQLite persistence |
+| `internal/advisor` | The skip advisor: prompt, validation of the answer, graph fallback |
+| `internal/llm` | Claude and opencode CLI backends |
+| `internal/service` | Use cases; keeps the stored path in line with the gap |
+| `internal/web` | Pages, JSON API, templates, stylesheet |
+| `skills.json` | The starter skill graph, embedded in the binary |
+| `.worklog/README.md` | Decision log |
+| `CLAUDE.md` | Instructions for the coding agent |
 
-If your tool keeps no session logs, you can still submit your solution. The downside is that your agentic engineering practice will not be reviewed.
+## Quality gate
 
-## Where to submit
+```sh
+make check   # go vet ./... && go test ./...
+```
 
-Submit using the challenge page in the Proxify Hackathons app, **before Wed 9 Dec, 09:00 CET**. Results come on Mon 14 Dec, 12:00 CET.
+`quality_test.go` fails the run if any `.go` file is over 200 lines or is not `gofmt`-formatted. The same command runs in the pre-commit hook (`git config core.hooksPath .githooks`) and in GitHub Actions.
 
-## Rules reminder
+## Limits
 
-- Solo.
-- No client code or client data in your repo, your video or your examples.
-- Your first commit comes after kick-off. Public templates, generators, libraries, plugins, and skills are fine; your own earlier code isn't, unless it's a public plugin or skill you wrote that other people already use.
-- Build in one of the stacks that was assigned based on your distance tier. Solutions built in a different stack are discarded.
-- Deadline: Wed 9 Dec, 09:00 CET.
+- No login: anyone who can reach the server can open every profile. It listens on localhost by default.
+- Study hours are a fixed estimate per level, not measured.
+- The graph fallback only knows parents, children and siblings, so it is much less useful than the LLM.

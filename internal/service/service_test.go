@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/gcannelloni/pathwise"
+	"github.com/gcannelloni/pathwise/internal/advisor"
 	"github.com/gcannelloni/pathwise/internal/plan"
 	"github.com/gcannelloni/pathwise/internal/service"
 	"github.com/gcannelloni/pathwise/internal/skill"
@@ -39,7 +40,7 @@ func newService(t *testing.T) (*service.Service, int64) {
 	if err := st.SeedSkills(ctx, starter); err != nil {
 		t.Fatal(err)
 	}
-	svc := service.New(st)
+	svc := service.New(st, advisor.Graph{})
 	user, err := svc.CreateUser(ctx, " Ada ")
 	if err != nil {
 		t.Fatal(err)

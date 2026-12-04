@@ -3,6 +3,8 @@ package web
 import (
 	"time"
 
+	"github.com/gcannelloni/pathwise/internal/advisor"
+
 	"github.com/gcannelloni/pathwise/internal/plan"
 	"github.com/gcannelloni/pathwise/internal/service"
 	"github.com/gcannelloni/pathwise/internal/skill"
@@ -81,6 +83,8 @@ type overviewJSON struct {
 	Gap     gapJSON       `json:"gap"`
 	Path    pathJSON      `json:"path"`
 	History []eventJSON   `json:"history"`
+	// Advice is null until the advisor has been asked.
+	Advice *advisor.Report `json:"advice"`
 }
 
 func newRequirementsJSON(reqs []plan.Requirement) []requirementJSON {
@@ -120,6 +124,7 @@ func newOverviewJSON(o *service.Overview) overviewJSON {
 			HoursLeft: o.Progress.HoursLeft,
 		},
 		History: make([]eventJSON, len(o.History)),
+		Advice:  o.Advice,
 	}
 	for i, h := range o.Holdings {
 		out.Profile[i] = holdingJSON{SkillID: h.Skill.ID, Name: h.Skill.Name, Level: h.Level, Years: h.Years}

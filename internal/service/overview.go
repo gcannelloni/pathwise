@@ -6,6 +6,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/gcannelloni/pathwise/internal/advisor"
 	"github.com/gcannelloni/pathwise/internal/plan"
 	"github.com/gcannelloni/pathwise/internal/skill"
 	"github.com/gcannelloni/pathwise/internal/store"
@@ -29,6 +30,22 @@ type Overview struct {
 	Steps    []plan.Step
 	Progress plan.Progress
 	History  []store.Event
+	// Advice is the advisor's last report, limited to steps still open; nil
+	// if the advisor has not been asked.
+	Advice *advisor.Report
+}
+
+// Suggestion returns the advisor's open suggestion for a step, or nil.
+func (o *Overview) Suggestion(skillID int) *advisor.Suggestion {
+	if o.Advice == nil {
+		return nil
+	}
+	for i, sg := range o.Advice.Suggestions {
+		if sg.SkillID == skillID {
+			return &o.Advice.Suggestions[i]
+		}
+	}
+	return nil
 }
 
 // Overview loads the full picture for one user.
@@ -77,6 +94,9 @@ func (s *Service) Overview(ctx context.Context, userID int64) (*Overview, error)
 	}
 	o.Progress = plan.Summarize(o.Steps)
 	if o.History, err = s.store.Events(ctx, userID, historySize); err != nil {
+		return nil, err
+	}
+	if o.Advice, err = s.advice(ctx, userID, o.Steps); err != nil {
 		return nil, err
 	}
 	return o, nil

@@ -12,10 +12,13 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"strings"
 	"syscall"
 	"time"
 
 	"github.com/gcannelloni/pathwise"
+	"github.com/gcannelloni/pathwise/internal/advisor"
+	"github.com/gcannelloni/pathwise/internal/llm"
 	"github.com/gcannelloni/pathwise/internal/service"
 	"github.com/gcannelloni/pathwise/internal/skill"
 	"github.com/gcannelloni/pathwise/internal/store"
@@ -33,7 +36,15 @@ func main() {
 func run(log *slog.Logger) error {
 	addr := flag.String("addr", "127.0.0.1:8080", "address to listen on")
 	dbPath := flag.String("db", "pathwise.db", "path of the SQLite database file")
+	backend := flag.String("llm", "claude", "LLM behind the advisor: "+strings.Join(llm.Backends, ", "))
+	model := flag.String("llm-model", "", "model for the LLM backend (default: the backend's own)")
+	timeout := flag.Duration("llm-timeout", 60*time.Second, "how long the advisor may wait for the LLM")
 	flag.Parse()
+
+	adv, err := newAdvisor(*backend, *model, *timeout, log)
+	if err != nil {
+		return err
+	}
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
@@ -55,7 +66,7 @@ func run(log *slog.Logger) error {
 		return err
 	}
 
-	srv, err := web.New(service.New(st), log)
+	srv, err := web.New(service.New(st, adv), log)
 	if err != nil {
 		return err
 	}
@@ -67,7 +78,7 @@ func run(log *slog.Logger) error {
 
 	serveErr := make(chan error, 1)
 	go func() { serveErr <- httpServer.ListenAndServe() }()
-	log.Info("listening", "url", "http://"+*addr, "db", *dbPath)
+	log.Info("listening", "url", "http://"+*addr, "db", *dbPath, "llm", *backend)
 
 	select {
 	case err := <-serveErr:
@@ -85,4 +96,21 @@ func run(log *slog.Logger) error {
 		return err
 	}
 	return nil
+}
+
+// newAdvisor builds the advisor: an LLM that falls back to the skill graph,
+// or the skill graph alone when the backend is "none".
+func newAdvisor(backend, model string, timeout time.Duration, log *slog.Logger) (advisor.Advisor, error) {
+	client, err := llm.New(backend, model)
+	if err != nil {
+		return nil, err
+	}
+	if client == nil {
+		return advisor.Graph{}, nil
+	}
+	return advisor.Fallback{
+		Primary:   advisor.NewLLM(client, timeout),
+		Secondary: advisor.Graph{},
+		Log:       log,
+	}, nil
 }

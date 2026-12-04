@@ -75,7 +75,7 @@ Interface: any (API, CLI, UI). README must name the stack and explain how to run
 
 ## Starter kit
 
-Source: https://github.com/proxify-hackathons/go-beyond-your-stack-starter (read-only). Copied here: `skills.json` (100-node skill graph, `id` / `name` / `parent_id`), `STACK_TIERS.md`, `.worklog/README.md`.
+Source: https://github.com/proxify-hackathons/go-beyond-your-stack-starter (read-only; this repo is a fork of it). Its README is kept as `docs/challenge.md`. Also here: `skills.json` (100-node skill graph, `id` / `name` / `parent_id`), `STACK_TIERS.md`, `.worklog/README.md`.
 
 ## Support
 
