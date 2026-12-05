@@ -112,7 +112,7 @@ git log --oneline -- .worklog/README.md
 - **Choice:** a list of twelve "areas" in `internal/skill`, matched by name against the starter graph. `Graph.Prerequisites` returns ancestors minus areas, and gap analysis uses it. An area can still be a target. Parents of custom skills always count as prerequisites.
 - **Why:** the path must be right without the LLM, so this could not be the advisor's job. `skills.json` stays byte-for-byte the starter file. Trade-off: the list is my judgement, and a new starter graph would need it checked again; a test fails if a listed name is not in the graph.
 - **Agent's role:** the agent found the flaw when I asked it to review its own work and listed it as the most visible one. I told it to fix it. It picked the hand-made list over an LLM check and chose the twelve names; I should review that list.
-- **Commits:** filled in as they land
+- **Commits:** `f5858ef`
 - **Looking back:** to be filled in on day 5
 
 ## Anything else
