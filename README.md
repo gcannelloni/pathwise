@@ -40,7 +40,7 @@ If the CLI is missing, slow, or answers with something unusable, the advisor fal
 | Capability | Where to see it |
 |---|---|
 | Skill profile | **Profile** and **Goal** sections: skills with level and years, including skills that are not in the graph; a goal that is a role, a project or a stack. Stored per user in SQLite. |
-| Gap analysis | **Gap** section: target skills plus their ancestors in the skill graph, compared with the profile. Add any skill to the goal, remove any from the gap, put it back. |
+| Gap analysis | **Gap** section: target skills plus their prerequisites in the skill graph, compared with the profile. A parent counts as a prerequisite when the child is built on it (Node.js for Nest.js), not when it is only a field the child is filed under (DevOps for Kubernetes). Add any skill to the goal, remove any from the gap, put it back. |
 | Learning path | **Path** section: one step per missing skill, prerequisites first, with levels and estimated hours. |
 | Progress check | **Mark done** finishes a step, raises that skill in the profile and names the next step. When the profile or goal changes, the path is reconciled and **What changed** lists every step added, removed, retargeted or reopened. Finished steps stay finished. |
 | Agent feature | **Ask the advisor what I can skip**: the LLM reads the profile and the open steps and suggests skip, shorten or keep for each, with the reason and what to focus on. Nothing changes until you press **apply**. |

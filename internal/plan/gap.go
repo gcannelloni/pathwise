@@ -60,12 +60,12 @@ type Gap struct {
 	Excluded []skill.Skill // required, but removed by the user
 }
 
-// PrerequisiteLevel is the level needed in the ancestors of a target skill:
+// PrerequisiteLevel is the level needed in the prerequisites of a target skill:
 // enough of the parent to start on the child.
 const PrerequisiteLevel = skill.Basic
 
 // Analyze compares held skill levels with the goal. Every target is required
-// at the goal level and every ancestor of a target at PrerequisiteLevel.
+// at the goal level and every prerequisite of a target at PrerequisiteLevel.
 // Targets unknown to the graph are ignored.
 func Analyze(g *skill.Graph, held map[int]skill.Level, goal Goal) Gap {
 	required := make(map[int]*Requirement)
@@ -84,7 +84,7 @@ func Analyze(g *skill.Graph, held map[int]skill.Level, goal Goal) Gap {
 			continue
 		}
 		require(target, goal.Level).Target = true
-		for _, ancestor := range g.Ancestors(id) {
+		for _, ancestor := range g.Prerequisites(id) {
 			r := require(ancestor, PrerequisiteLevel)
 			if !slices.Contains(r.For, target.Name) {
 				r.For = append(r.For, target.Name)

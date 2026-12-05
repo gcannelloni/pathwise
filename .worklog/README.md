@@ -103,6 +103,18 @@ git log --oneline -- .worklog/README.md
 - **Commits:** `8665eb3`
 - **Looking back:** to be filled in on day 5
 
+### D8. Only some parents in the skill graph are prerequisites
+
+- **When:** day 2
+- **Area:** data, architecture
+- **Context:** gap analysis treated every ancestor in the graph as a prerequisite. A review of day 1 showed the DevOps role starting with a step called "DevOps", and Kotlin requiring Android. The graph is a taxonomy: some parents mean "built on" (Node.js for Nest.js), others mean "filed under" (DevOps for Kubernetes), and the data does not say which.
+- **Options considered:** leave it and rely on the user removing steps; let the LLM advisor flag wrong prerequisites; add a flag to `skills.json`; keep a hand-made list of the parents that are fields of work.
+- **Choice:** a list of twelve "areas" in `internal/skill`, matched by name against the starter graph. `Graph.Prerequisites` returns ancestors minus areas, and gap analysis uses it. An area can still be a target. Parents of custom skills always count as prerequisites.
+- **Why:** the path must be right without the LLM, so this could not be the advisor's job. `skills.json` stays byte-for-byte the starter file. Trade-off: the list is my judgement, and a new starter graph would need it checked again; a test fails if a listed name is not in the graph.
+- **Agent's role:** the agent found the flaw when I asked it to review its own work and listed it as the most visible one. I told it to fix it. It picked the hand-made list over an LLM check and chose the twelve names; I should review that list.
+- **Commits:** filled in as they land
+- **Looking back:** to be filled in on day 5
+
 ## Anything else
 
 To be filled in before submission.
