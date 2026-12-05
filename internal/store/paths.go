@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/gcannelloni/pathwise/internal/plan"
+	"github.com/gcannelloni/pathwise/internal/skill"
 )
 
 // Steps returns the user's learning path in order.
@@ -49,34 +50,55 @@ type Event struct {
 // one transaction.
 func (s *Store) SavePath(ctx context.Context, userID int64, steps []plan.Step, events []Event) error {
 	err := s.inTx(ctx, func(tx *sql.Tx) error {
-		if _, err := tx.ExecContext(ctx, "DELETE FROM steps WHERE user_id = ?", userID); err != nil {
-			return err
-		}
-		for i, st := range steps {
-			var doneAt sql.NullInt64
-			if !st.DoneAt.IsZero() {
-				doneAt = sql.NullInt64{Int64: st.DoneAt.Unix(), Valid: true}
-			}
-			_, err := tx.ExecContext(ctx,
-				`INSERT INTO steps (user_id, skill_id, position, from_level, to_level, hours, status, note, done_at)
-				 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-				userID, st.SkillID, i, st.From, st.To, st.Hours, st.Status, st.Note, doneAt)
-			if err != nil {
-				return fmt.Errorf("step %q: %w", st.Name, err)
-			}
-		}
-		for _, e := range events {
-			_, err := tx.ExecContext(ctx,
-				"INSERT INTO events (user_id, at, kind, skill, detail) VALUES (?, ?, ?, ?, ?)",
-				userID, e.At.Unix(), e.Kind, e.Skill, e.Detail)
-			if err != nil {
-				return fmt.Errorf("event: %w", err)
-			}
-		}
-		return nil
+		return savePath(ctx, tx, userID, steps, events)
 	})
 	if err != nil {
 		return fmt.Errorf("save path: %w", err)
+	}
+	return nil
+}
+
+// CompleteStep records a finished step in one transaction: the skill rises
+// to level in the profile, the path is replaced and the events are appended.
+// Either all of it is stored or none, so the profile and the path cannot
+// disagree about what has been learned.
+func (s *Store) CompleteStep(ctx context.Context, userID int64, skillID int, level skill.Level, steps []plan.Step, events []Event) error {
+	err := s.inTx(ctx, func(tx *sql.Tx) error {
+		if _, err := tx.ExecContext(ctx, raiseHolding, userID, skillID, level); err != nil {
+			return fmt.Errorf("raise holding: %w", err)
+		}
+		return savePath(ctx, tx, userID, steps, events)
+	})
+	if err != nil {
+		return fmt.Errorf("complete step: %w", err)
+	}
+	return nil
+}
+
+func savePath(ctx context.Context, tx *sql.Tx, userID int64, steps []plan.Step, events []Event) error {
+	if _, err := tx.ExecContext(ctx, "DELETE FROM steps WHERE user_id = ?", userID); err != nil {
+		return err
+	}
+	for i, st := range steps {
+		var doneAt sql.NullInt64
+		if !st.DoneAt.IsZero() {
+			doneAt = sql.NullInt64{Int64: st.DoneAt.Unix(), Valid: true}
+		}
+		_, err := tx.ExecContext(ctx,
+			`INSERT INTO steps (user_id, skill_id, position, from_level, to_level, hours, status, note, done_at)
+			 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+			userID, st.SkillID, i, st.From, st.To, st.Hours, st.Status, st.Note, doneAt)
+		if err != nil {
+			return fmt.Errorf("step %q: %w", st.Name, err)
+		}
+	}
+	for _, e := range events {
+		_, err := tx.ExecContext(ctx,
+			"INSERT INTO events (user_id, at, kind, skill, detail) VALUES (?, ?, ?, ?, ?)",
+			userID, e.At.Unix(), e.Kind, e.Skill, e.Detail)
+		if err != nil {
+			return fmt.Errorf("event: %w", err)
+		}
 	}
 	return nil
 }

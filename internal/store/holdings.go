@@ -5,7 +5,6 @@ import (
 	"fmt"
 
 	"github.com/gcannelloni/pathwise/internal/plan"
-	"github.com/gcannelloni/pathwise/internal/skill"
 )
 
 // Holdings returns the skills in a user's profile.
@@ -39,18 +38,10 @@ func (s *Store) SetHolding(ctx context.Context, userID int64, h plan.Holding) er
 	return nil
 }
 
-// RaiseHolding lifts a skill in a profile to at least level, keeping the
+// raiseHolding lifts a skill in a profile to at least a level, keeping the
 // years already recorded. It never lowers a level.
-func (s *Store) RaiseHolding(ctx context.Context, userID int64, skillID int, level skill.Level) error {
-	_, err := s.db.ExecContext(ctx,
-		`INSERT INTO holdings (user_id, skill_id, level) VALUES (?, ?, ?)
-		 ON CONFLICT (user_id, skill_id) DO UPDATE SET level = MAX(level, excluded.level)`,
-		userID, skillID, level)
-	if err != nil {
-		return fmt.Errorf("raise holding: %w", err)
-	}
-	return nil
-}
+const raiseHolding = `INSERT INTO holdings (user_id, skill_id, level) VALUES (?, ?, ?)
+	ON CONFLICT (user_id, skill_id) DO UPDATE SET level = MAX(level, excluded.level)`
 
 // DeleteHolding removes a skill from a profile. Removing one that is not
 // there is not an error.

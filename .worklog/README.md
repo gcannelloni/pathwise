@@ -115,6 +115,18 @@ git log --oneline -- .worklog/README.md
 - **Commits:** `f5858ef`
 - **Looking back:** to be filled in on day 5
 
+### D9. Cross-origin protection from the standard library, and atomic completion
+
+- **When:** day 2
+- **Area:** security, data
+- **Context:** the day 1 review found two gaps. Any website could make a visitor's browser post a form to the local server. And finishing a step wrote the path, the profile level and the reconciled path in three transactions, so a crash in between could leave a step done with the level not raised, which the next reconcile would reopen.
+- **Options considered:** for forms: hidden CSRF tokens tied to a cookie; a hand-written `Origin` check; `http.CrossOriginProtection`. For completion: leave it, since reconcile repairs most states; one store method that does all three writes in one transaction.
+- **Choice:** wrap the mux in `http.NewCrossOriginProtection()`; compute the finished path in memory and store level, path and history through one `store.CompleteStep` transaction.
+- **Why:** the app has no sessions, so tokens would need state that exists for nothing else, while the standard library check uses headers every current browser sends and lets curl through. Completion is the one write where a half-done state loses information. Other changes still save and then reconcile in two transactions; that is safe because reconcile is idempotent. Trade-off: very old browsers without `Sec-Fetch-Site` or `Origin` are not protected.
+- **Agent's role:** the agent raised both gaps in its own review and I asked for them to be fixed. It found `CrossOriginProtection` by reading `go doc` rather than writing a check by hand, and proved the rollback with a test that fails the path write on purpose.
+- **Commits:** filled in as they land
+- **Looking back:** to be filled in on day 5
+
 ## Anything else
 
 To be filled in before submission.

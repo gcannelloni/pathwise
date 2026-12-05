@@ -51,3 +51,44 @@ func TestPath(t *testing.T) {
 		t.Errorf("Events(limit 2) = %+v, want the two newest, newest first", history)
 	}
 }
+
+func TestCompleteStepIsAllOrNothing(t *testing.T) {
+	ctx := t.Context()
+	s := open(t)
+	u := newUser(ctx, t, s)
+	at := time.Unix(1_800_000_100, 0)
+	if err := s.SetHolding(ctx, u.ID, plan.Holding{SkillID: 1, Level: skill.Basic, Years: 2}); err != nil {
+		t.Fatal(err)
+	}
+	done := plan.Step{SkillID: 1, Name: "JavaScript", From: skill.Basic, To: skill.Advanced, Hours: 32, Status: plan.Done, DoneAt: at}
+	event := store.Event{At: at, Kind: "completed", Skill: "JavaScript", Detail: "reached advanced"}
+
+	// A path that cannot be stored (unknown skill 99) must not raise the
+	// level either.
+	broken := []plan.Step{done, {SkillID: 99, Name: "Ghost", Status: plan.Todo}}
+	if err := s.CompleteStep(ctx, u.ID, 1, skill.Advanced, broken, []store.Event{event}); err == nil {
+		t.Fatal("CompleteStep with an unknown skill succeeded")
+	}
+	want := []plan.Holding{{SkillID: 1, Level: skill.Basic, Years: 2}}
+	if got, _ := s.Holdings(ctx, u.ID); !reflect.DeepEqual(got, want) {
+		t.Errorf("after a failed completion Holdings() = %+v, want %+v", got, want)
+	}
+	if history, _ := s.Events(ctx, u.ID, 10); len(history) != 0 {
+		t.Errorf("after a failed completion history has %d entries, want 0", len(history))
+	}
+
+	// A good one stores everything, keeps the years and never lowers a level.
+	if err := s.CompleteStep(ctx, u.ID, 1, skill.Advanced, []plan.Step{done}, []store.Event{event}); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.CompleteStep(ctx, u.ID, 1, skill.Basic, []plan.Step{done}, nil); err != nil {
+		t.Fatal(err)
+	}
+	want[0].Level = skill.Advanced
+	if got, _ := s.Holdings(ctx, u.ID); !reflect.DeepEqual(got, want) {
+		t.Errorf("Holdings() = %+v, want %+v", got, want)
+	}
+	if steps, _ := s.Steps(ctx, u.ID); len(steps) != 1 || steps[0].Status != plan.Done {
+		t.Errorf("Steps() = %+v, want the one finished step", steps)
+	}
+}

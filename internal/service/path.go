@@ -2,59 +2,93 @@ package service
 
 import (
 	"context"
+	"time"
 
 	"github.com/gcannelloni/pathwise/internal/plan"
+	"github.com/gcannelloni/pathwise/internal/skill"
 	"github.com/gcannelloni/pathwise/internal/store"
 )
 
-// reconcile recomputes the gap and brings the stored path in line with it,
-// recording every change in the user's history.
-func (s *Service) reconcile(ctx context.Context, userID int64) error {
-	graph, err := s.Graph(ctx)
-	if err != nil {
-		return err
-	}
-	holdings, err := s.store.Holdings(ctx, userID)
-	if err != nil {
-		return err
-	}
-	goal, _, err := s.store.Goal(ctx, userID)
-	if err != nil {
-		return err
-	}
-	current, err := s.store.Steps(ctx, userID)
-	if err != nil {
-		return err
-	}
-	steps, changes := plan.Reconcile(current, plan.Analyze(graph, plan.Levels(holdings), goal))
+// state is what planning works on: the graph, the profile, the goal and the
+// stored path of one user.
+type state struct {
+	graph    *skill.Graph
+	holdings []plan.Holding
+	goal     plan.Goal
+	steps    []plan.Step
+}
 
-	now := s.now()
+func (s *Service) load(ctx context.Context, userID int64) (state, error) {
+	var (
+		st  state
+		err error
+	)
+	if st.graph, err = s.Graph(ctx); err != nil {
+		return state{}, err
+	}
+	if st.holdings, err = s.store.Holdings(ctx, userID); err != nil {
+		return state{}, err
+	}
+	if st.goal, _, err = s.store.Goal(ctx, userID); err != nil {
+		return state{}, err
+	}
+	if st.steps, err = s.store.Steps(ctx, userID); err != nil {
+		return state{}, err
+	}
+	return st, nil
+}
+
+// changeEvents turns path changes into history entries.
+func changeEvents(changes []plan.Change, at time.Time) []store.Event {
 	events := make([]store.Event, len(changes))
 	for i, c := range changes {
-		events[i] = store.Event{At: now, Kind: string(c.Kind), Skill: c.Skill, Detail: c.Detail}
+		events[i] = store.Event{At: at, Kind: string(c.Kind), Skill: c.Skill, Detail: c.Detail}
 	}
-	return s.store.SavePath(ctx, userID, steps, events)
+	return events
+}
+
+// reconcile recomputes the gap and brings the stored path in line with it,
+// recording every change in the user's history. It is idempotent: if it does
+// not run after a profile or goal change, the next change repairs the path.
+func (s *Service) reconcile(ctx context.Context, userID int64) error {
+	st, err := s.load(ctx, userID)
+	if err != nil {
+		return err
+	}
+	gap := plan.Analyze(st.graph, plan.Levels(st.holdings), st.goal)
+	steps, changes := plan.Reconcile(st.steps, gap)
+	return s.store.SavePath(ctx, userID, steps, changeEvents(changes, s.now()))
 }
 
 // CompleteStep marks a step as done and raises the skill in the profile to
-// the level the step was aiming for. It returns the finished step.
+// the level the step was aiming for. The new profile level, the reconciled
+// path and the history are stored together. It returns the finished step.
 func (s *Service) CompleteStep(ctx context.Context, userID int64, skillID int) (plan.Step, error) {
-	steps, err := s.steps(ctx, userID)
+	if _, err := s.store.User(ctx, userID); err != nil {
+		return plan.Step{}, err
+	}
+	st, err := s.load(ctx, userID)
 	if err != nil {
 		return plan.Step{}, err
 	}
-	steps, done, err := plan.Complete(steps, skillID, s.now())
+	now := s.now()
+	steps, done, err := plan.Complete(st.steps, skillID, now)
 	if err != nil {
 		return plan.Step{}, invalidf("%v", err)
 	}
-	event := store.Event{At: done.DoneAt, Kind: "completed", Skill: done.Name, Detail: "reached " + done.To.String()}
-	if err := s.store.SavePath(ctx, userID, steps, []store.Event{event}); err != nil {
+
+	levels := plan.Levels(st.holdings)
+	levels[skillID] = max(levels[skillID], done.To)
+	steps, changes := plan.Reconcile(steps, plan.Analyze(st.graph, levels, st.goal))
+
+	events := append(
+		[]store.Event{{At: now, Kind: "completed", Skill: done.Name, Detail: "reached " + done.To.String()}},
+		changeEvents(changes, now)...,
+	)
+	if err := s.store.CompleteStep(ctx, userID, skillID, done.To, steps, events); err != nil {
 		return plan.Step{}, err
 	}
-	if err := s.store.RaiseHolding(ctx, userID, skillID, done.To); err != nil {
-		return plan.Step{}, err
-	}
-	return done, s.reconcile(ctx, userID)
+	return done, nil
 }
 
 // RestoreStep puts a skipped step back on the path.

@@ -38,7 +38,8 @@ func New(svc *service.Service, log *slog.Logger) (*Server, error) {
 	return s, nil
 }
 
-// Handler returns the routes wrapped in logging and panic recovery.
+// Handler returns the routes wrapped in cross-origin protection, logging and
+// panic recovery.
 func (s *Server) Handler() http.Handler {
 	mux := http.NewServeMux()
 
@@ -72,7 +73,10 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /users/{user}/advice/{skill}/apply", s.action("path", onSkill(s.svc.ApplySuggestion)))
 
 	s.routeAPI(mux)
-	return s.recoverPanic(s.logRequests(mux))
+	// Reject state-changing requests that a browser sends from another site.
+	// Requests without browser headers, such as curl against the API, pass.
+	protected := http.NewCrossOriginProtection().Handler(mux)
+	return s.recoverPanic(s.logRequests(protected))
 }
 
 // statusRecorder remembers the status code a handler wrote.

@@ -21,12 +21,6 @@ func TestHoldings(t *testing.T) {
 		{"add", func() error {
 			return s.SetHolding(ctx, u.ID, plan.Holding{SkillID: 1, Level: skill.Basic, Years: 2})
 		}, []plan.Holding{{SkillID: 1, Level: skill.Basic, Years: 2}}},
-		{"raise keeps years", func() error {
-			return s.RaiseHolding(ctx, u.ID, 1, skill.Advanced)
-		}, []plan.Holding{{SkillID: 1, Level: skill.Advanced, Years: 2}}},
-		{"raise never lowers", func() error {
-			return s.RaiseHolding(ctx, u.ID, 1, skill.Basic)
-		}, []plan.Holding{{SkillID: 1, Level: skill.Advanced, Years: 2}}},
 		{"update", func() error {
 			return s.SetHolding(ctx, u.ID, plan.Holding{SkillID: 1, Level: skill.Expert, Years: 5})
 		}, []plan.Holding{{SkillID: 1, Level: skill.Expert, Years: 5}}},

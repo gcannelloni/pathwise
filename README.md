@@ -87,6 +87,6 @@ make check   # go vet ./... && go test ./...
 
 ## Limits
 
-- No login: anyone who can reach the server can open every profile. It listens on localhost by default.
+- No login: anyone who can reach the server can open every profile. It listens on localhost by default. Cross-site form posts from a browser are rejected.
 - Study hours are a fixed estimate per level, not measured.
 - The graph fallback only knows parents, children and siblings, so it is much less useful than the LLM.

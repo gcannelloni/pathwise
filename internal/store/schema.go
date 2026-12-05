@@ -1,7 +1,5 @@
 package store
 
-import ()
-
 // migrations are applied in order; PRAGMA user_version records how many ran.
 var migrations = []string{
 	`CREATE TABLE skills (
