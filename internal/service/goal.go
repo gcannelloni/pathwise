@@ -85,6 +85,13 @@ func (s *Service) RemoveTarget(ctx context.Context, userID int64, skillID int) e
 // Exclude removes a skill from the gap without changing the goal's targets:
 // the user's way of saying "I do not need this one".
 func (s *Service) Exclude(ctx context.Context, userID int64, skillID int) error {
+	graph, err := s.Graph(ctx)
+	if err != nil {
+		return err
+	}
+	if _, ok := graph.Skill(skillID); !ok {
+		return invalidf("unknown skill %d", skillID)
+	}
 	return s.updateGoal(ctx, userID, false, func(g *plan.Goal) {
 		if !slices.Contains(g.Excluded, skillID) {
 			g.Excluded = append(g.Excluded, skillID)

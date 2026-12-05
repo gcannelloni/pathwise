@@ -168,6 +168,12 @@ func TestInvalidInput(t *testing.T) {
 		{"target without goal", func() error {
 			return svc.AddTarget(ctx, user, service.SkillRef{ID: docker})
 		}, service.ErrInvalid},
+		{"exclude unknown skill", func() error {
+			if err := svc.SetGoal(ctx, user, plan.Stack, "x", skill.Basic, nil); err != nil {
+				return err
+			}
+			return svc.Exclude(ctx, user, 99999)
+		}, service.ErrInvalid},
 		{"unknown template", func() error { return svc.ApplyTemplate(ctx, user, "nope") }, service.ErrInvalid},
 		{"complete missing step", func() error { _, err := svc.CompleteStep(ctx, user, docker); return err }, service.ErrInvalid},
 	}
