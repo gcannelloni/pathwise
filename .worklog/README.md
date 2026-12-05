@@ -148,7 +148,7 @@ git log --oneline -- .worklog/README.md
 - **Choice:** `cmd/sessionlog` writes Markdown: my messages, the agent's answers, its tool calls and the head of each result. Injected context and reasoning are dropped, patterns for paths, emails, IDs, keys and addresses are replaced, and extra words to hide come from a flag so the list is not in the repo. The output directory is git-ignored until I have read it.
 - **Why:** an allow-list of what goes in is safer than a block-list on everything, and a transcript is something a judge can read. Publishing is not reversible, so the agent does not get to decide alone that the scrub was good enough. Trade-off: cut tool output loses detail.
 - **Agent's role:** I asked the agent to export and scrub the logs into the repo. It built the tool, scanned the result for leftovers, and then did not commit the transcript: it ignored the directory and left the last check to me.
-- **Commits:** filled in as they land
+- **Commits:** `dc5ff93`
 - **Looking back:** to be filled in on day 5
 
 ## Anything else
