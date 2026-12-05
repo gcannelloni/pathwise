@@ -127,6 +127,18 @@ git log --oneline -- .worklog/README.md
 - **Commits:** `a972e99`
 - **Looking back:** to be filled in on day 5
 
+### D10. Go over Kotlin (logged late)
+
+- **When:** day 1, at kick-off, before any code. Logged on day 2: the agent's review found that the first decision of the project had no entry.
+- **Area:** stack
+- **Context:** the home stack is Rust and the assigned distance is close, which allows Go or Kotlin.
+- **Options considered:** Go; Kotlin.
+- **Choice:** Go.
+- **Why:** TODO(owner): the agent was told "we have to build this in Go" and was not given the reasons. To be written by me, not by the agent.
+- **Agent's role:** none in the choice. After it, the agent installed the Go toolchain, which was not on the machine, and wrote "idiomatic Go" rules into `CLAUDE.md` (standard library first, errors wrapped, small interfaces, table-driven tests).
+- **Commits:** every commit from `3fe4d70` on. None carries a `Decision: D10` trailer, because the entry did not exist yet.
+- **Looking back:** to be filled in on day 5
+
 ## Anything else
 
 To be filled in before submission.
