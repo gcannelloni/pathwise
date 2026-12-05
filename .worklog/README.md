@@ -124,7 +124,7 @@ git log --oneline -- .worklog/README.md
 - **Choice:** wrap the mux in `http.NewCrossOriginProtection()`; compute the finished path in memory and store level, path and history through one `store.CompleteStep` transaction.
 - **Why:** the app has no sessions, so tokens would need state that exists for nothing else, while the standard library check uses headers every current browser sends and lets curl through. Completion is the one write where a half-done state loses information. Other changes still save and then reconcile in two transactions; that is safe because reconcile is idempotent. Trade-off: very old browsers without `Sec-Fetch-Site` or `Origin` are not protected.
 - **Agent's role:** the agent raised both gaps in its own review and I asked for them to be fixed. It found `CrossOriginProtection` by reading `go doc` rather than writing a check by hand, and proved the rollback with a test that fails the path write on purpose.
-- **Commits:** filled in as they land
+- **Commits:** `a972e99`
 - **Looking back:** to be filled in on day 5
 
 ## Anything else
