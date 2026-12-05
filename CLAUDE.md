@@ -31,6 +31,11 @@ Organizer example directions:
 - Module path: `github.com/gcannelloni/pathwise`. Remote `origin` is the public fork; push to `main`, never force.
 - Commits: signed with SSH, author `Gus <gustavocalonico@gmail.com>`, no AI attribution lines, `Decision: Dn` trailer last when a decision is carried out.
 
+## Session logs
+
+- `go run ./cmd/sessionlog -in ~/.claude/projects/<this project> -out .sessions -redact <words>` rebuilds scrubbed transcripts. Re-run it before submission.
+- `.sessions/` is git-ignored on purpose. **Never commit or push it** until the owner has read the transcript and removed the ignore line himself.
+
 ## Hard rules
 
 1. Solo, one entry.

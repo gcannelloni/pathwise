@@ -66,6 +66,7 @@ Also: `GET /api/v1/skills`, `GET /api/v1/users`, `DELETE /api/v1/users/{id}/skil
 | Path | What it holds |
 |---|---|
 | `cmd/pathwise` | Flags, wiring, graceful shutdown |
+| `cmd/sessionlog` | Turns Claude Code session files into scrubbed Markdown transcripts |
 | `internal/skill` | The skill graph and levels |
 | `internal/plan` | Pure logic: gap analysis, path reconciliation, progress |
 | `internal/store` | SQLite persistence |
@@ -75,6 +76,7 @@ Also: `GET /api/v1/skills`, `GET /api/v1/users`, `DELETE /api/v1/users/{id}/skil
 | `internal/web` | Pages, JSON API, templates, stylesheet |
 | `skills.json` | The starter skill graph, embedded in the binary |
 | `.worklog/README.md` | Decision log |
+| `docs/demo-script.md` | Shot list for the demo video |
 | `CLAUDE.md` | Instructions for the coding agent |
 
 ## Quality gate

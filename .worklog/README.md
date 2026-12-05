@@ -139,6 +139,18 @@ git log --oneline -- .worklog/README.md
 - **Commits:** every commit from `3fe4d70` on. None carries a `Decision: D10` trailer, because the entry did not exist yet.
 - **Looking back:** to be filled in on day 5
 
+### D11. Session logs as scrubbed transcripts, held back until I have read them
+
+- **When:** day 2
+- **Area:** agent setup, tooling
+- **Context:** the checklist asks for the agent's session logs with paths, emails and account IDs removed. The raw session file is 4.5 MB of JSON and also holds things no rule lists: instruction files from my other projects that the tool injects as context, key names from my machine, and the model's private reasoning.
+- **Options considered:** commit the raw file after a search and replace; publish nothing and lose the review of my agent practice; a small Go command that rebuilds a readable transcript from the parts that matter and scrubs it.
+- **Choice:** `cmd/sessionlog` writes Markdown: my messages, the agent's answers, its tool calls and the head of each result. Injected context and reasoning are dropped, patterns for paths, emails, IDs, keys and addresses are replaced, and extra words to hide come from a flag so the list is not in the repo. The output directory is git-ignored until I have read it.
+- **Why:** an allow-list of what goes in is safer than a block-list on everything, and a transcript is something a judge can read. Publishing is not reversible, so the agent does not get to decide alone that the scrub was good enough. Trade-off: cut tool output loses detail.
+- **Agent's role:** I asked the agent to export and scrub the logs into the repo. It built the tool, scanned the result for leftovers, and then did not commit the transcript: it ignored the directory and left the last check to me.
+- **Commits:** filled in as they land
+- **Looking back:** to be filled in on day 5
+
 ## Anything else
 
 To be filled in before submission.
