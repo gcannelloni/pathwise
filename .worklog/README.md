@@ -160,7 +160,7 @@ git log --oneline -- .worklog/README.md
 - **Choice:** both, as HTML and CSS written here. A strip of five boxes (profile, goal, gap, path, progress) with count badges, and the advisor box hanging off the path on a dashed line, orange when it fell back. The path is a grid of step boxes with arrows; done, next, open and skipped look different, a step added or reopened by a later change carries a tag, and the advisor's suggestion hangs below its step. A small view model in `internal/web/flow.go` decides the states; the templates only draw.
 - **Why:** one screen now answers "where am I and what changed", which is what the progress capability asks for. No JavaScript and no new dependency keeps the page server-rendered (D1). Trade-off: CSS lines only work on a fixed grid of four steps per row, so on a narrow screen the boxes stack without lines, and the "added" tag relies on the last twelve history events.
 - **Agent's role:** the idea is mine, from a diagram I use elsewhere; I showed the agent a screenshot. It asked whether I meant the stages, the path or both and I picked both. The layout, the box states and the rule for which steps get an "added" tag are the agent's; it checked the result in a browser, including the fallback state. I then asked for a polished version: it drew real connectors (arrows, row turns, a way back from progress to profile), labelled them and gave the advisor its own colour.
-- **Commits:** `c53e3c7`
+- **Commits:** `c53e3c7`, `3c7301e`
 - **Looking back:** to be filled in on day 5
 
 ## Anything else
