@@ -160,7 +160,7 @@ git log --oneline -- .worklog/README.md
 - **Choice:** first a full diagram: stage boxes with labelled arrows, a loop back, and the path as a wrapped grid of boxes. I found it misaligned and confusing, so it was rebuilt: a strip of five numbered stages with one line of status each; what I enter (profile, goal) in a narrow left column and what the service answers (gap, path) in a wide right one; the path as a vertical rail of step boxes, with the advisor's suggestion inside its step. Colours are tokens with a light and a dark theme. The stylesheet URL carries a content hash.
 - **Why:** a rail cannot misalign the way a wrapped grid with hand-drawn connectors did, and two columns show cause and effect on one screen. No JavaScript and no dependency keeps the page server-rendered (D1). Trade-off: the first version cost two commits that were thrown away, and the "added" tag relies on the last twelve history events.
 - **Agent's role:** the idea of boxes is mine, from a screenshot. The agent asked what they should show and I picked both stages and path. It built and polished the diagram and called it done; I rejected it twice as misaligned and asked it to "download a tool". It did not add a library: it rebuilt the layout from a design checklist and found that part of what I saw was a stale cached stylesheet, which it fixed with the hash.
-- **Commits:** `c53e3c7`, `3c7301e`, `be491c5`, and the next commit
+- **Commits:** `c53e3c7`, `3c7301e`, `be491c5`, `c36f458`
 - **Looking back:** to be filled in on day 5
 
 ## Anything else
