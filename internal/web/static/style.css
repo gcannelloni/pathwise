@@ -1,6 +1,6 @@
 :root {
   --bg: #f6f7f9; --card: #fff; --ink: #1b1f24; --muted: #6b7480; --line: #e3e6ea;
-  --accent: #2f6feb; --ok: #1a7f4b; --warn: #b4540a; --off: #8a919b;
+  --accent: #2f6feb; --ok: #1a7f4b; --warn: #b4540a; --off: #8a919b; --advisor: #7a4fd6;
 }
 * { box-sizing: border-box; }
 body { margin: 0; font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink); background: var(--bg); }
@@ -78,24 +78,65 @@ details.new-skill summary { cursor: pointer; padding: .45rem 0; }
 .node.warn .count { background: var(--warn); }
 .node .note { font-size: .8rem; color: var(--warn); }
 .node form { margin-top: .2rem; }
-.flow, .pathflow { --gap: 2rem; display: grid; gap: 1.4rem var(--gap); margin: 1.2rem 0 0; padding: 0; list-style: none; }
-.flow { grid-template-columns: repeat(5, 1fr); }
-.pathflow { grid-template-columns: repeat(4, 1fr); align-items: start; margin-bottom: 1rem; }
-.pathflow li { position: relative; }
-/* Arrows between boxes: a line with a head, drawn in the grid gap. */
-.flow > .node:not(:nth-child(5))::after, .pathflow li:not(:last-child)::after { content: "▶"; position: absolute; top: 1.1rem; left: 100%; width: var(--gap); border-top: 2px solid var(--ink); color: var(--ink); font-size: .6rem; line-height: 0; text-align: right; }
-.flow > .node::after { margin-left: 2px; }
-.pathflow li:nth-child(4n):not(:last-child)::after { content: "↵"; border: 0; color: var(--muted); font-size: 1rem; text-align: center; }
 .node .badge { align-self: flex-start; }
-/* The advisor sits under the path stage, joined by a dashed line. */
-.flow-side { grid-column: 4; position: relative; }
-.flow-side::before, .node.advice::before { content: ""; position: absolute; left: 50%; bottom: 100%; height: 1.4rem; border-left: 2px dashed var(--warn); }
-.node.advice { margin-top: 1rem; border: 2px dashed var(--warn); background: #fff9f2; }
-.node.advice::before { height: 1rem; }
-.node.advice.keep, .node.advice.keep::before { border-color: #c9ced6; background: #f6f7f9; }
+a.node:hover { border-color: var(--accent); }
+.node.advice { margin-top: 1rem; border: 2px dashed var(--advisor); background: #f8f5ff; }
+.node.advice.keep { border-color: #c9ced6; background: #f6f7f9; }
 .node.advice em { color: var(--ink); }
-@media (max-width: 52rem) {
-  .flow, .pathflow { grid-template-columns: 1fr; }
-  .flow-side { grid-column: 1; }
-  .flow > .node::after, .pathflow li::after { display: none; }
+.flow, .pathflow { display: grid; gap: .8rem; margin: 1.2rem 0 0; padding: 0; list-style: none; }
+.pathflow li { position: relative; }
+.flow-loop, .edge { display: none; }
+.flow .detail { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.legend { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; margin: 1rem 0 0; font-size: .8rem; color: var(--muted); }
+.key { width: 1rem; height: .7rem; margin-left: .6rem; border: 2px solid #c9ced6; border-radius: 3px; }
+.key.done { margin-left: 0; border-color: var(--ok); }
+.key.now { border-color: var(--accent); }
+.key.wait { border-style: dashed; }
+.key.advice { border: 2px dashed var(--advisor); }
+/* From here on the boxes sit on a grid and are joined by lines. Every line
+   is a background: a 2px gradient for the stroke, an inline SVG for the head. */
+@media (min-width: 52rem) {
+  .flow, .pathflow {
+    --y: 1.35rem; /* height of the arrows, measured from the top of a box */
+    --wire: linear-gradient(var(--ink), var(--ink));
+    --head: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M0 0l10 5-10 5z' fill='%231b1f24'/%3E%3C/svg%3E");
+    --head-up: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M0 10l5-10 5 10z' fill='%231b1f24'/%3E%3C/svg%3E");
+    gap: var(--rowgap) var(--gap);
+  }
+  .flow { --gap: 4rem; --rowgap: 1.4rem; grid-template-columns: repeat(5, 1fr); grid-template-rows: auto auto 1.2rem; margin-bottom: 1.6rem; }
+  .pathflow { --gap: 2rem; --rowgap: 1.8rem; grid-template-columns: repeat(4, 1fr); }
+  /* Arrow to the next box in the row. */
+  .flow > a.node:not(:nth-child(5))::after, .pathflow li:not(:last-child):not(:nth-child(4n))::after {
+    content: ""; position: absolute; left: 100%; top: calc(var(--y) - 5px); width: var(--gap); height: 10px;
+    background: var(--wire) left center / calc(100% - 9px) 2px no-repeat, var(--head) right center / 10px 10px no-repeat;
+  }
+  /* A stage has a border of its own, which the arrow must not cover. */
+  .flow > a.node:not(:nth-child(5))::after { margin: -2px 0 0 2px; width: calc(var(--gap) - 4px); }
+  .edge { display: block; position: absolute; left: 100%; top: calc(var(--y) + .3rem); width: var(--gap); text-align: center; font-size: .7rem; color: var(--muted); }
+  /* The advisor sits under the path stage, joined by a dashed line. */
+  .flow-side { grid-area: 2 / 4; position: relative; }
+  .flow-side::before, .node.advice::before { content: ""; position: absolute; left: 50%; bottom: 100%; height: var(--rowgap); border-left: 2px dashed var(--advisor); }
+  .node.advice::before { height: 1rem; }
+  .node.advice.keep::before, .flow-side.wait::before { border-color: #c9ced6; }
+  .flow-side.warn::before { border-color: var(--warn); }
+  /* The way back: from the bottom of Progress, under the advisor, up into Profile. */
+  .flow-loop {
+    display: block; position: relative; grid-area: 2 / 1 / 4 / -1; pointer-events: none;
+    margin: calc(var(--rowgap) * -1) calc((100% - 4 * var(--gap)) / 10 - 5px) 0;
+    background: var(--head-up) left top / 10px 10px no-repeat, var(--wire) left 4px top 9px / 2px 100% no-repeat,
+      var(--wire) right 4px top / 2px 100% no-repeat, var(--wire) left 4px bottom / calc(100% - 8px) 2px no-repeat;
+  }
+  .flow-loop span { position: absolute; left: 50%; bottom: -.55rem; transform: translateX(-50%); padding: 0 .7rem; background: var(--bg); color: var(--muted); font-size: .75rem; white-space: nowrap; }
+  /* A full row turns: out to the right, down, back under the row, into the next one. */
+  .pathflow li:nth-child(4n):not(:last-child)::after {
+    content: ""; position: absolute; left: 100%; top: calc(var(--y) - 1px); bottom: calc(var(--rowgap) / -2); width: calc(var(--gap) / 2);
+    background: var(--wire) left top / 100% 2px no-repeat, var(--wire) right top / 2px 100% no-repeat;
+  }
+  .pathflow li:nth-child(4n):not(:last-child)::before {
+    content: ""; position: absolute; top: calc(100% + var(--rowgap) / 2 - 2px); right: calc(var(--gap) / -2); width: calc(400% + 4 * var(--gap)); height: 2px; background: var(--ink);
+  }
+  .pathflow li:nth-child(4n+1):not(:first-child)::before {
+    content: ""; position: absolute; right: 100%; top: calc(var(--rowgap) / -2 - 2px); width: calc(var(--gap) / 2); height: calc(var(--rowgap) / 2 + var(--y) + 7px);
+    background: var(--wire) left top / 2px calc(100% - 4px) no-repeat, var(--wire) left bottom 4px / calc(100% - 9px) 2px no-repeat, var(--head) right bottom / 10px 10px no-repeat;
+  }
 }

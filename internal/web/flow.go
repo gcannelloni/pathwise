@@ -2,6 +2,7 @@ package web
 
 import (
 	"fmt"
+	"slices"
 
 	"github.com/gcannelloni/pathwise/internal/advisor"
 	"github.com/gcannelloni/pathwise/internal/plan"
@@ -26,6 +27,7 @@ type box struct {
 	Badge  string // the count in the corner; empty for none
 	Detail string
 	State  string
+	Edge   string // label on the arrow to the next box; empty for none
 }
 
 // flowView is the stage strip: the five stages in order, and the advisor
@@ -75,7 +77,18 @@ func newFlow(o *service.Overview) flowView {
 			adv.Detail, adv.State = "fell back to "+a.Source, boxWarn
 		}
 	}
-	return flowView{Stages: []box{profile, goal, gap, path, progress}, Advisor: adv}
+	// What turns each stage into the next one.
+	profile.Edge, goal.Edge, gap.Edge, path.Edge = "aims at", "compare", "order", "work"
+	stages := []box{profile, goal, gap, path, progress}
+	// Only the first stage that needs the user is highlighted.
+	if first := slices.IndexFunc(stages, func(b box) bool { return b.State == boxNow }); first >= 0 {
+		for i := first + 1; i < len(stages); i++ {
+			if stages[i].State == boxNow {
+				stages[i].State = boxWait
+			}
+		}
+	}
+	return flowView{Stages: stages, Advisor: adv}
 }
 
 // stepBox is one step of the path drawn as a box.

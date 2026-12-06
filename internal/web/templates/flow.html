@@ -2,15 +2,17 @@
 {{define "flow"}}
 <nav class="flow" aria-label="Stages">
   {{range .Stages}}{{template "flow-box" .}}{{end}}
-  <div class="flow-side">{{template "flow-box" .Advisor}}</div>
+  <div class="flow-side {{.Advisor.State}}">{{template "flow-box" .Advisor}}</div>
+  <div class="flow-loop"><span>a finished step raises your level · a changed profile or goal re-plans the path, finished steps stay</span></div>
 </nav>
 {{end}}
 
 {{define "flow-box"}}
-<a class="node {{.State}}" href="#{{.Anchor}}">
+<a class="node {{.State}}" href="#{{.Anchor}}" title="{{.Detail}}">
   {{if .Badge}}<span class="count">{{.Badge}}</span>{{end}}
   <strong>{{.Title}}</strong>
   <span class="detail">{{.Detail}}</span>
+  {{if .Edge}}<span class="edge">{{.Edge}}</span>{{end}}
 </a>
 {{end}}
 
@@ -43,4 +45,8 @@
   </li>
   {{end}}
 </ol>
+<p class="legend">
+  <span class="key done"></span>done <span class="key now"></span>next <span class="key wait"></span>open or skipped
+  <span class="key advice"></span>advisor's suggestion
+</p>
 {{end}}

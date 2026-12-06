@@ -34,6 +34,11 @@ func TestNewFlow(t *testing.T) {
 			want:     [6][2]string{{boxDone, "1"}, {boxNow, ""}, {boxWait, ""}, {boxWait, ""}, {boxWait, ""}, {boxWait, ""}},
 		},
 		{
+			name:     "goal before profile",
+			overview: service.Overview{Goal: goal},
+			want:     [6][2]string{{boxNow, ""}, {boxDone, "stack"}, {boxWait, "0"}, {boxWait, ""}, {boxWait, ""}, {boxWait, ""}},
+		},
+		{
 			name:     "goal without targets",
 			overview: service.Overview{Holdings: held, Goal: goal},
 			want:     [6][2]string{{boxDone, "1"}, {boxDone, "stack"}, {boxNow, "0"}, {boxWait, ""}, {boxWait, ""}, {boxWait, ""}},
