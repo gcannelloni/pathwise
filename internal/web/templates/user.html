@@ -144,12 +144,14 @@
 </label>
 <details class="new-skill">
   <summary>not in the list?</summary>
-  <label>New skill <input name="new_skill" maxlength="80" placeholder="Rust"></label>
-  <label>Part of
-    <select name="parent_id">
-      <option value="">nothing</option>
-      {{range .Skills}}<option value="{{.ID}}">{{.Name}}</option>{{end}}
-    </select>
-  </label>
+  <div class="row">
+    <label>New skill <input name="new_skill" maxlength="80" placeholder="Rust"></label>
+    <label>Part of
+      <select name="parent_id">
+        <option value="">nothing</option>
+        {{range .Skills}}<option value="{{.ID}}">{{.Name}}</option>{{end}}
+      </select>
+    </label>
+  </div>
 </details>
 {{end}}
