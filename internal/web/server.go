@@ -47,14 +47,7 @@ func (s *Server) Handler() http.Handler {
 	if err != nil {
 		panic(err) // the directory is embedded at build time
 	}
-	files := http.StripPrefix("/static/", http.FileServerFS(static))
-	mux.HandleFunc("GET /static/", func(w http.ResponseWriter, r *http.Request) {
-		// Embedded files carry no modification time, so a browser cannot
-		// tell a stale copy from a fresh one after an upgrade. Ask it to
-		// fetch each time; the files are small.
-		w.Header().Set("Cache-Control", "no-cache")
-		files.ServeHTTP(w, r)
-	})
+	mux.Handle("GET /static/", http.StripPrefix("/static/", http.FileServerFS(static)))
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) {
 		fmt.Fprintln(w, "ok")
 	})

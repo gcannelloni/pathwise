@@ -18,49 +18,38 @@ func TestNewFlow(t *testing.T) {
 	}
 	goal := &plan.Goal{Kind: plan.Stack, Title: "Postgres"}
 	held := []service.HeldSkill{{Skill: skill.Skill{ID: 5, Name: "MySQL"}}}
+	underWay := service.Overview{
+		Holdings: held, Goal: goal, Targets: []skill.Skill{{ID: 2}},
+		Gap:      plan.Gap{Missing: make([]plan.Requirement, 1)},
+		Steps:    steps,
+		Progress: plan.Summarize(steps),
+	}
 	tests := []struct {
 		name     string
 		overview service.Overview
-		// want lists state and badge per box: the five stages, then the advisor.
-		want [6][2]string
+		// want lists state and detail of the five stages, in order.
+		want [5][2]string
 	}{
-		{
-			name: "new user",
-			want: [6][2]string{{boxNow, ""}, {boxWait, ""}, {boxWait, ""}, {boxWait, ""}, {boxWait, ""}, {boxWait, ""}},
-		},
-		{
-			name:     "profile only",
-			overview: service.Overview{Holdings: held},
-			want:     [6][2]string{{boxDone, "1"}, {boxNow, ""}, {boxWait, ""}, {boxWait, ""}, {boxWait, ""}, {boxWait, ""}},
-		},
-		{
-			name:     "goal before profile",
-			overview: service.Overview{Goal: goal},
-			want:     [6][2]string{{boxNow, ""}, {boxDone, "stack"}, {boxWait, "0"}, {boxWait, ""}, {boxWait, ""}, {boxWait, ""}},
-		},
-		{
-			name:     "goal without targets",
-			overview: service.Overview{Holdings: held, Goal: goal},
-			want:     [6][2]string{{boxDone, "1"}, {boxDone, "stack"}, {boxNow, "0"}, {boxWait, ""}, {boxWait, ""}, {boxWait, ""}},
-		},
-		{
-			name: "path under way, advisor fell back",
-			overview: service.Overview{
-				Holdings: held, Goal: goal, Targets: []skill.Skill{{ID: 2}},
-				Gap:      plan.Gap{Missing: make([]plan.Requirement, 1)},
-				Steps:    steps,
-				Progress: plan.Summarize(steps),
-				Advice:   &advisor.Report{Source: "skill graph", Degraded: "timed out", Suggestions: make([]advisor.Suggestion, 1)},
-			},
-			want: [6][2]string{{boxDone, "1"}, {boxDone, "stack"}, {boxDone, "1"}, {boxDone, "2"}, {boxNow, "1/2"}, {boxWarn, "1"}},
-		},
+		{"new user", service.Overview{}, [5][2]string{
+			{boxNow, "add what you know"}, {boxWait, "not set"}, {boxWait, "needs a goal"},
+			{boxWait, "no steps yet"}, {boxWait, "nothing to track"}}},
+		{"profile only", service.Overview{Holdings: held}, [5][2]string{
+			{boxDone, "1 skill"}, {boxNow, "not set"}, {boxWait, "needs a goal"},
+			{boxWait, "no steps yet"}, {boxWait, "nothing to track"}}},
+		{"goal before profile", service.Overview{Goal: goal}, [5][2]string{
+			{boxNow, "add what you know"}, {boxDone, "Postgres"}, {boxWait, "add target skills"},
+			{boxWait, "no steps yet"}, {boxWait, "nothing to track"}}},
+		{"goal without targets", service.Overview{Holdings: held, Goal: goal}, [5][2]string{
+			{boxDone, "1 skill"}, {boxDone, "Postgres"}, {boxNow, "add target skills"},
+			{boxWait, "no steps yet"}, {boxWait, "nothing to track"}}},
+		{"path under way", underWay, [5][2]string{
+			{boxDone, "1 skill"}, {boxDone, "Postgres"}, {boxDone, "1 missing · 0 covered"},
+			{boxDone, "2 steps · 18 h left"}, {boxNow, "1 of 2 · next: PostgreSQL"}}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			flow := newFlow(&tt.overview)
-			boxes := append(flow.Stages, flow.Advisor)
-			for i, b := range boxes {
-				if got := [2]string{b.State, b.Badge}; got != tt.want[i] {
+			for i, b := range newFlow(&tt.overview) {
+				if got := [2]string{b.State, b.Detail}; got != tt.want[i] {
 					t.Errorf("%s = %v, want %v", b.Title, got, tt.want[i])
 				}
 			}

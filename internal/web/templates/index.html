@@ -1,7 +1,7 @@
 {{define "title"}}Pathwise · people{{end}}
 {{define "main"}}
-<section class="card">
-  <h1>People</h1>
+<header class="page-head"><h1>People</h1></header>
+<section class="card narrow">
   {{if .Users}}
   <ul class="people">
     {{range .Users}}<li><a href="/users/{{.ID}}">{{.Name}}</a></li>{{end}}
@@ -9,9 +9,9 @@
   {{else}}
   <p class="muted">Nobody yet. Add the first profile below.</p>
   {{end}}
-  <form method="post" action="/users" class="row">
-    <label>Name <input name="name" required maxlength="80" autofocus></label>
-    <button>Add profile</button>
+  <form method="post" action="/users" class="form">
+    <label class="wide">Name <input name="name" required maxlength="80" autofocus></label>
+    <button class="wide">Add profile</button>
   </form>
 </section>
 {{end}}

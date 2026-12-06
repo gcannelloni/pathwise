@@ -10,88 +10,77 @@ import (
 	"github.com/gcannelloni/pathwise/internal/store"
 )
 
-// Box states shared by the stage strip and the path diagram; they are also
-// CSS class names.
+// Box states shared by the stage strip and the path; they are also CSS class
+// names.
 const (
 	boxDone    = "done"
 	boxNow     = "now"  // where the user should act next
 	boxWait    = "wait" // nothing to show yet
 	boxSkipped = "skipped"
-	boxWarn    = "warn" // the advisor answered from its fallback
 )
 
-// box is one node of the stage strip at the top of the user page.
-type box struct {
+// stage is one box of the strip at the top of the user page.
+type stage struct {
 	Title  string
 	Anchor string // id of the page section the box links to
-	Badge  string // the count in the corner; empty for none
-	Detail string
+	Detail string // one line saying where the stage stands
 	State  string
-	Edge   string // label on the arrow to the next box; empty for none
 }
 
-// flowView is the stage strip: the five stages in order, and the advisor
-// that hangs off the path.
-type flowView struct {
-	Stages  []box
-	Advisor box
+// count renders n with its noun: "1 skill", "4 skills".
+func count(n int, noun string) string {
+	if n == 1 {
+		return "1 " + noun
+	}
+	return fmt.Sprintf("%d %ss", n, noun)
 }
 
 // newFlow describes how far the user is through the five stages.
-func newFlow(o *service.Overview) flowView {
+func newFlow(o *service.Overview) []stage {
 	p := o.Progress
-	profile := box{Title: "Profile", Anchor: "profile", Detail: "what you know", State: boxNow}
+	profile := stage{Title: "Profile", Anchor: "profile", Detail: "add what you know", State: boxNow}
 	if n := len(o.Holdings); n > 0 {
-		profile.Badge, profile.State = fmt.Sprint(n), boxDone
+		profile.Detail, profile.State = count(n, "skill"), boxDone
 	}
-	goal := box{Title: "Goal", Anchor: "goal", Detail: "not set", State: boxWait}
-	gap := box{Title: "Gap", Anchor: "gap", Detail: "needs a goal", State: boxWait}
-	if o.Goal != nil {
-		goal.Detail, goal.State = o.Goal.Title, boxDone
-		goal.Badge = string(o.Goal.Kind)
-		gap.Badge, gap.State = fmt.Sprint(len(o.Gap.Missing)), boxDone
-		gap.Detail = fmt.Sprintf("missing · %d covered", len(o.Gap.Covered))
-		if len(o.Targets) == 0 {
-			gap.Detail, gap.State = "add target skills", boxNow
+	goal := stage{Title: "Goal", Anchor: "goal", Detail: "not set", State: boxWait}
+	gap := stage{Title: "Gap", Anchor: "gap", Detail: "needs a goal", State: boxWait}
+	switch {
+	case o.Goal == nil:
+		if profile.State == boxDone {
+			goal.State = boxNow
 		}
-	} else if profile.State == boxDone {
-		goal.State = boxNow
+	case len(o.Targets) == 0:
+		goal.Detail, goal.State = o.Goal.Title, boxDone
+		gap.Detail, gap.State = "add target skills", boxNow
+	default:
+		goal.Detail, goal.State = o.Goal.Title, boxDone
+		gap.State = boxDone
+		gap.Detail = fmt.Sprintf("%d missing · %d covered", len(o.Gap.Missing), len(o.Gap.Covered))
 	}
-	path := box{Title: "Path", Anchor: "path", Detail: "needs a gap", State: boxWait}
-	progress := box{Title: "Progress", Anchor: "path", Detail: "nothing to track", State: boxWait}
+	path := stage{Title: "Path", Anchor: "path", Detail: "no steps yet", State: boxWait}
+	progress := stage{Title: "Progress", Anchor: "path", Detail: "nothing to track", State: boxWait}
 	if p.Total > 0 {
-		path.Badge, path.State = fmt.Sprint(p.Total), boxDone
-		path.Detail = fmt.Sprintf("steps · %d h left", p.HoursLeft)
-		progress.Badge = fmt.Sprintf("%d/%d", p.Done+p.Skipped, p.Total)
+		path.State = boxDone
+		path.Detail = fmt.Sprintf("%s · %d h left", count(p.Total, "step"), p.HoursLeft)
 		progress.Detail, progress.State = "path complete", boxDone
 		if p.Next != nil {
-			progress.Detail, progress.State = "next: "+p.Next.Name, boxNow
+			progress.State = boxNow
+			progress.Detail = fmt.Sprintf("%d of %d · next: %s", p.Done+p.Skipped, p.Total, p.Next.Name)
 		}
 	}
-
-	adv := box{Title: "Advisor", Anchor: "advisor", Detail: "not asked yet", State: boxWait}
-	if a := o.Advice; a != nil {
-		adv.Badge, adv.State = fmt.Sprint(len(a.Suggestions)), boxDone
-		adv.Detail = "advice from " + a.Source
-		if a.Degraded != "" {
-			adv.Detail, adv.State = "fell back to "+a.Source, boxWarn
-		}
-	}
-	// What turns each stage into the next one.
-	profile.Edge, goal.Edge, gap.Edge, path.Edge = "aims at", "compare", "order", "work"
-	stages := []box{profile, goal, gap, path, progress}
+	stages := []stage{profile, goal, gap, path, progress}
 	// Only the first stage that needs the user is highlighted.
-	if first := slices.IndexFunc(stages, func(b box) bool { return b.State == boxNow }); first >= 0 {
+	if first := slices.IndexFunc(stages, func(b stage) bool { return b.State == boxNow }); first >= 0 {
 		for i := first + 1; i < len(stages); i++ {
 			if stages[i].State == boxNow {
 				stages[i].State = boxWait
 			}
 		}
 	}
-	return flowView{Stages: stages, Advisor: adv}
+	return stages
 }
 
-// stepBox is one step of the path drawn as a box.
+// stepBox is one step of the path as the page draws it.
 type stepBox struct {
 	plan.Step
 	State  string              // done, now, wait or skipped
@@ -99,7 +88,7 @@ type stepBox struct {
 	Advice *advisor.Suggestion // open suggestion from the advisor, if any
 }
 
-// newPath turns the stored steps into boxes for the path diagram.
+// newPath turns the stored steps into boxes for the path.
 func newPath(o *service.Overview) []stepBox {
 	changes := recentChanges(o.History)
 	boxes := make([]stepBox, len(o.Steps))

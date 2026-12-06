@@ -2,12 +2,15 @@ package web
 
 import (
 	"bytes"
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
 	"html/template"
 	"net/http"
 	"net/url"
 	"strconv"
 	"strings"
+	"sync"
 
 	"github.com/gcannelloni/pathwise/internal/service"
 	"github.com/gcannelloni/pathwise/internal/skill"
@@ -18,8 +21,9 @@ import (
 const maxBody = 64 << 10
 
 var funcs = template.FuncMap{
-	"join": strings.Join,
-	"inc":  func(i int) int { return i + 1 },
+	"cssVersion": sync.OnceValue(cssVersion),
+	"join":       strings.Join,
+	"inc":        func(i int) int { return i + 1 },
 	// lineage renders the ancestors of a skill, root first: "JavaScript › Node.js".
 	"lineage": func(g *skill.Graph, id int) string {
 		ancestors := g.Ancestors(id)
@@ -29,6 +33,18 @@ var funcs = template.FuncMap{
 		}
 		return strings.Join(names, " › ")
 	},
+}
+
+// cssVersion is a short hash of the embedded stylesheet. The layout puts it
+// in the stylesheet's URL, so a browser never shows a new page with the
+// stylesheet of an older build.
+func cssVersion() string {
+	data, err := assets.ReadFile("static/style.css")
+	if err != nil {
+		return "0"
+	}
+	sum := sha256.Sum256(data)
+	return hex.EncodeToString(sum[:4])
 }
 
 // render executes a page into a buffer first, so a template error becomes a

@@ -1,52 +1,51 @@
-{{/* The stage strip: five boxes in order, the advisor hanging off the path. */}}
+{{/* The stage strip: the five stages in order, each linking to its section. */}}
 {{define "flow"}}
 <nav class="flow" aria-label="Stages">
-  {{range .Stages}}{{template "flow-box" .}}{{end}}
-  <div class="flow-side {{.Advisor.State}}">{{template "flow-box" .Advisor}}</div>
-  <div class="flow-loop"><span>a finished step raises your level · a changed profile or goal re-plans the path, finished steps stay</span></div>
+  {{range $i, $s := .}}
+  <a class="stage {{.State}}" href="#{{.Anchor}}" title="{{.Detail}}">
+    <span class="num">{{inc $i}}</span>
+    <span class="stage-text"><strong>{{.Title}}</strong><span class="detail">{{.Detail}}</span></span>
+  </a>
+  {{end}}
 </nav>
 {{end}}
 
-{{define "flow-box"}}
-<a class="node {{.State}}" href="#{{.Anchor}}" title="{{.Detail}}">
-  {{if .Badge}}<span class="count">{{.Badge}}</span>{{end}}
-  <strong>{{.Title}}</strong>
-  <span class="detail">{{.Detail}}</span>
-  {{if .Edge}}<span class="edge">{{.Edge}}</span>{{end}}
-</a>
-{{end}}
-
-{{/* The learning path: one box per step, the advisor's note attached below. */}}
-{{define "pathflow"}}
+{{/* The learning path: a rail of steps, each a box with its action. */}}
+{{define "steps"}}
 {{$base := printf "/users/%d" .User.ID}}
-<ol class="pathflow">
+<ol class="steps">
   {{range .Path}}
-  <li>
-    <div class="node {{.State}}">
-      {{if .Change}}<span class="count kind-{{.Change}}">{{.Change}}</span>{{end}}
-      <strong>{{.Name}}</strong>
-      <span class="detail">{{.From}} → {{.To}} · {{.Hours}} h</span>
-      {{if .Note}}<span class="note">{{.Note}}</span>{{end}}
-      {{if eq .Status "todo"}}
-      <form method="post" action="{{$base}}/steps/{{.SkillID}}/complete"><span class="badge">{{if eq .State "now"}}next{{else}}open{{end}}</span> <button class="link">mark done</button></form>
-      {{else if eq .Status "skipped"}}
-      <form method="post" action="{{$base}}/steps/{{.SkillID}}/restore"><span class="badge">skipped</span> <button class="link">restore</button></form>
-      {{else}}
-      <span class="badge ok">done {{.DoneAt.Format "2 Jan"}}</span>
+  <li class="step {{.State}}">
+    <span class="dot" aria-hidden="true"></span>
+    <div class="step-card">
+      <div class="step-main">
+        <div class="step-title">
+          <strong>{{.Name}}</strong>
+          {{if eq .State "now"}}<span class="pill accent">Next up</span>{{end}}
+          {{if .Change}}<span class="pill kind-{{.Change}}">{{.Change}}</span>{{end}}
+        </div>
+        <div class="meta">{{.From}} → {{.To}} · {{.Hours}} h</div>
+        {{if .Note}}<div class="note">{{.Note}}</div>{{end}}
+      </div>
+      <div class="step-action">
+        {{if eq .Status "todo"}}
+        <form method="post" action="{{$base}}/steps/{{.SkillID}}/complete"><button{{if ne .State "now"}} class="secondary"{{end}}>Mark done</button></form>
+        {{else if eq .Status "skipped"}}
+        <span class="pill">skipped</span>
+        <form method="post" action="{{$base}}/steps/{{.SkillID}}/restore"><button class="link">restore</button></form>
+        {{else}}
+        <span class="pill ok">done {{.DoneAt.Format "2 Jan"}}</span>
+        {{end}}
+      </div>
+      {{with .Advice}}
+      <div class="advice {{.Verdict}}">
+        <span class="pill ai">{{.Verdict}}{{if eq .Verdict "shorten"}} to {{.Hours}} h{{end}}</span>
+        <span class="advice-text">{{.Reason}}{{if .Focus}} <em>Focus: {{.Focus}}</em>{{end}}</span>
+        {{if ne .Verdict "keep"}}<form method="post" action="{{$base}}/advice/{{.SkillID}}/apply"><button class="secondary small">Apply</button></form>{{end}}
+      </div>
       {{end}}
     </div>
-    {{with .Advice}}
-    <div class="node advice {{.Verdict}}">
-      <span class="badge">{{.Verdict}}{{if eq .Verdict "shorten"}} to {{.Hours}} h{{end}}</span>
-      <span class="detail">{{.Reason}}{{if .Focus}} <em>Focus: {{.Focus}}</em>{{end}}</span>
-      {{if ne .Verdict "keep"}}<form method="post" action="{{$base}}/advice/{{.SkillID}}/apply"><button class="link">apply</button></form>{{end}}
-    </div>
-    {{end}}
   </li>
   {{end}}
 </ol>
-<p class="legend">
-  <span class="key done"></span>done <span class="key now"></span>next <span class="key wait"></span>open or skipped
-  <span class="key advice"></span>advisor's suggestion
-</p>
 {{end}}

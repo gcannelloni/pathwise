@@ -43,7 +43,7 @@ func (s *Server) handleCreateUser(w http.ResponseWriter, r *http.Request) {
 // userPage is the view model of the user page.
 type userPage struct {
 	*service.Overview
-	Flow      flowView
+	Flow      []stage
 	Path      []stepBox
 	Skills    []skill.Skill
 	Levels    []skill.Level

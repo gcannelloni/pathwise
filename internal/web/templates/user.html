@@ -1,20 +1,25 @@
 {{define "title"}}Pathwise · {{.User.Name}}{{end}}
 {{define "main"}}
 {{$base := printf "/users/%d" .User.ID}}
-<h1>{{.User.Name}}</h1>
+<header class="page-head">
+  <h1>{{.User.Name}}</h1>
+  <a href="/">All people</a>
+</header>
 {{template "flow" .Flow}}
 
+<div class="columns">
+<div class="col">
 <section class="card" id="profile">
   <h2>Skill profile</h2>
   {{if .Holdings}}
   <table>
-    <thead><tr><th>Skill</th><th>Level</th><th>Experience</th><th></th></tr></thead>
+    <thead><tr><th>Skill</th><th>Level</th><th>Years</th><th></th></tr></thead>
     <tbody>
     {{range .Holdings}}
       <tr>
-        <td>{{.Skill.Name}}{{if .Skill.Custom}} <span class="badge">custom</span>{{end}}</td>
+        <td>{{.Skill.Name}}{{if .Skill.Custom}} <span class="pill">custom</span>{{end}}</td>
         <td><span class="level level-{{.Level}}">{{.Level}}</span></td>
-        <td>{{if .Years}}{{.Years}} y{{else}}<span class="muted">–</span>{{end}}</td>
+        <td class="num-cell">{{if .Years}}{{.Years}}{{else}}<span class="muted">–</span>{{end}}</td>
         <td class="end"><form method="post" action="{{$base}}/skills/{{.Skill.ID}}/delete"><button class="link">remove</button></form></td>
       </tr>
     {{end}}
@@ -23,41 +28,45 @@
   {{else}}
   <p class="muted">No skills yet. Add what you already know.</p>
   {{end}}
-  <form method="post" action="{{$base}}/skills" class="row">
+  <form method="post" action="{{$base}}/skills" class="form">
     {{template "skill-picker" .}}
     <label>Level
       <select name="level">{{range .Levels}}<option>{{.}}</option>{{end}}</select>
     </label>
-    <label>Years <input name="years" type="number" min="0" max="60" step="0.5" class="narrow"></label>
-    <button>Save skill</button>
+    <label>Years of experience <input name="years" type="number" min="0" max="60" step="0.5"></label>
+    <button class="wide">Save skill</button>
   </form>
 </section>
 
 <section class="card" id="goal">
   <h2>Goal</h2>
-  <form method="post" action="{{$base}}/goal" class="row">
+  <form method="post" action="{{$base}}/goal/template" class="form">
+    <label class="wide">Start from a role
+      <select name="template">{{range .Templates}}<option value="{{.Key}}">{{.Title}}</option>{{end}}</select>
+    </label>
+    <button class="secondary wide">Use this role</button>
+  </form>
+  <p class="divider"><span>or describe your own</span></p>
+  <form method="post" action="{{$base}}/goal" class="form">
+    <label class="wide">Title <input name="title" required maxlength="80" placeholder="Backend developer in a Node.js team" value="{{if .Goal}}{{.Goal.Title}}{{end}}"></label>
     <label>Kind
       <select name="kind">{{range .Kinds}}<option {{if $.Goal}}{{if eq . $.Goal.Kind}}selected{{end}}{{end}}>{{.}}</option>{{end}}</select>
     </label>
-    <label class="grow">Title <input name="title" required maxlength="80" placeholder="Backend developer in a Node.js team" value="{{if .Goal}}{{.Goal.Title}}{{end}}"></label>
     <label>Target level
       <select name="level">{{range .Levels}}<option {{if $.Goal}}{{if eq . $.Goal.Level}}selected{{end}}{{else}}{{if eq .String "intermediate"}}selected{{end}}{{end}}>{{.}}</option>{{end}}</select>
     </label>
-    <button>Save goal</button>
-  </form>
-  <form method="post" action="{{$base}}/goal/template" class="row">
-    <label>Or start from a role
-      <select name="template">{{range .Templates}}<option value="{{.Key}}">{{.Title}}</option>{{end}}</select>
-    </label>
-    <button class="secondary">Use role</button>
+    <button class="wide">Save goal</button>
   </form>
   {{if .Targets}}
-  <div class="chips"><span class="muted">Target skills:</span>
-    {{range .Targets}}<span class="chip">{{.Name}}<form method="post" action="{{$base}}/targets/{{.ID}}/delete"><button class="x" title="Remove target">×</button></form></span>{{end}}
+  <h3>Target skills</h3>
+  <div class="chips">
+    {{range .Targets}}<span class="chip">{{.Name}}<form method="post" action="{{$base}}/targets/{{.ID}}/delete"><button class="x" title="Remove target" aria-label="Remove {{.Name}}">×</button></form></span>{{end}}
   </div>
   {{end}}
 </section>
+</div>
 
+<div class="col">
 <section class="card" id="gap">
   <h2>Gap analysis</h2>
   {{if not .Goal}}
@@ -79,19 +88,22 @@
     </tbody>
   </table>
   {{else}}
-  <p class="muted">{{if .Targets}}Nothing is missing for this goal.{{else}}Add target skills, or start from a role above.{{end}}</p>
+  <p class="muted">{{if .Targets}}Nothing is missing for this goal.{{else}}Add target skills below, or start from a role.{{end}}</p>
   {{end}}
   {{if .Gap.Covered}}
-  <div class="chips"><span class="muted">Already covered:</span>
+  <h3>Already covered</h3>
+  <div class="chips">
     {{range .Gap.Covered}}<span class="chip ok">{{.Skill.Name}} · {{.Have}}</span>{{end}}
   </div>
   {{end}}
   {{if .Gap.Excluded}}
-  <div class="chips"><span class="muted">Removed by you:</span>
-    {{range .Gap.Excluded}}<span class="chip off">{{.Name}}<form method="post" action="{{$base}}/gap/{{.ID}}/include"><button class="x" title="Put back">↺</button></form></span>{{end}}
+  <h3>Removed by you</h3>
+  <div class="chips">
+    {{range .Gap.Excluded}}<span class="chip off">{{.Name}}<form method="post" action="{{$base}}/gap/{{.ID}}/include"><button class="x" title="Put back" aria-label="Put {{.Name}} back">↺</button></form></span>{{end}}
   </div>
   {{end}}
-  <form method="post" action="{{$base}}/targets" class="row">
+  <h3>Add a skill to the goal</h3>
+  <form method="post" action="{{$base}}/targets" class="form inline">
     {{template "skill-picker" .}}
     <button>Add to goal</button>
   </form>
@@ -99,52 +111,55 @@
 </section>
 
 <section class="card" id="path">
-  <h2>Learning path</h2>
+  <div class="card-head">
+    <h2>Learning path</h2>
+    {{if .Steps}}<span class="muted small">{{.Progress.Done}} done{{if .Progress.Skipped}}, {{.Progress.Skipped}} skipped{{end}} of {{.Progress.Total}} · about {{.Progress.HoursLeft}} h left</span>{{end}}
+  </div>
   {{if not .Steps}}
   <p class="muted">The path appears once the gap has missing skills.</p>
   {{else}}
   <div class="progress" role="progressbar" aria-valuenow="{{.Progress.Percent}}" aria-valuemin="0" aria-valuemax="100">
     <div style="width: {{.Progress.Percent}}%"></div>
   </div>
-  <p class="small">{{.Progress.Done}} done{{if .Progress.Skipped}}, {{.Progress.Skipped}} skipped{{end}} of {{.Progress.Total}} steps · about {{.Progress.HoursLeft}} h left</p>
-  {{if .Progress.Finished}}
-  <p class="next done">Path complete. Change the goal to keep going.</p>
-  {{else}}{{with .Progress.Next}}
-  <p class="next"><strong>Next up:</strong> {{.Name}}, from {{.From}} to {{.To}} · about {{.Hours}} h</p>
-  {{end}}{{end}}
+  {{if .Progress.Finished}}<p class="banner ok">Path complete. Change the goal to keep going.</p>{{end}}
   <div class="advisor" id="advisor">
     <form method="post" action="{{$base}}/advice" onsubmit="this.querySelector('button').textContent='Asking the advisor…'">
-      <button class="secondary">{{if .Advice}}Ask the advisor again{{else}}Ask the advisor what I can skip{{end}}</button>
-      <span class="muted small">Compares the open steps with what you already know.</span>
+      <div>
+        <strong>Advisor</strong>
+        <span class="muted small">Compares the open steps with what you already know.</span>
+      </div>
+      <button class="secondary">{{if .Advice}}Ask again{{else}}What can I skip?{{end}}</button>
     </form>
     {{with .Advice}}
-    {{if .Degraded}}<p class="flash" role="status">{{.Degraded}} These suggestions come from the skill graph instead.</p>{{end}}
-    <p class="small"><span class="badge source">advice from {{.Source}}</span> {{.Summary}}</p>
+    {{if .Degraded}}<p class="banner warn" role="status">{{.Degraded}} These suggestions come from the skill graph instead.</p>{{end}}
+    <p class="small"><span class="pill ai">advice from {{.Source}}</span> {{.Summary}}</p>
     {{end}}
   </div>
-  {{template "pathflow" .}}
+  {{template "steps" .}}
   {{end}}
   {{if .History}}
   <details class="history" open>
     <summary>What changed</summary>
     <ul>
-      {{range .History}}<li><time>{{.At.Format "2 Jan 15:04"}}</time> <span class="badge kind-{{.Kind}}">{{.Kind}}</span> {{.Skill}} <span class="muted">{{.Detail}}</span></li>{{end}}
+      {{range .History}}<li><time>{{.At.Format "2 Jan 15:04"}}</time><span class="pill kind-{{.Kind}}">{{.Kind}}</span><span>{{.Skill}} <span class="muted">{{.Detail}}</span></span></li>{{end}}
     </ul>
   </details>
   {{end}}
 </section>
+</div>
+</div>
 {{end}}
 
 {{define "skill-picker"}}
-<label>Skill
+<label class="wide">Skill
   <select name="skill_id">
     <option value="">choose…</option>
     {{range .Skills}}<option value="{{.ID}}">{{.Name}}</option>{{end}}
   </select>
 </label>
-<details class="new-skill">
-  <summary>not in the list?</summary>
-  <div class="row">
+<details class="new-skill wide">
+  <summary>Not in the list? Add a new skill</summary>
+  <div class="form">
     <label>New skill <input name="new_skill" maxlength="80" placeholder="Rust"></label>
     <label>Part of
       <select name="parent_id">
