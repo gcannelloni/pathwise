@@ -34,6 +34,8 @@ type Service struct {
 	store   *store.Store
 	advisor advisor.Advisor
 	now     func() time.Time
+	// advising holds the advisor calls in progress, one per user at most.
+	advising flights
 }
 
 // New returns a Service backed by st that takes its advice from adv.

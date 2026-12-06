@@ -14,7 +14,16 @@ import (
 // Advise asks the advisor which open steps can be skipped or shortened and
 // stores its report. Nothing on the path changes until a suggestion is
 // applied.
+//
+// Requests for the same user that arrive while the advisor is working share
+// its one answer.
 func (s *Service) Advise(ctx context.Context, userID int64) (advisor.Report, error) {
+	return s.advising.do(ctx, userID, func(ctx context.Context) (advisor.Report, error) {
+		return s.askAdvisor(ctx, userID)
+	})
+}
+
+func (s *Service) askAdvisor(ctx context.Context, userID int64) (advisor.Report, error) {
 	o, err := s.Overview(ctx, userID)
 	if err != nil {
 		return advisor.Report{}, err

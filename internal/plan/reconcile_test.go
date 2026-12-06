@@ -67,6 +67,9 @@ func TestReconcileFollowsTheGap(t *testing.T) {
 	if last := changes[len(changes)-1]; last.Kind != plan.Reopened {
 		t.Errorf("last change = %v, want a reopened JavaScript", last)
 	}
+	if note := steps[0].Note; !strings.HasPrefix(note, "Finished at ") || !strings.HasSuffix(note, "the goal now asks for advanced.") {
+		t.Errorf("reopened step note = %q, want what was finished and why it is back", note)
+	}
 }
 
 func TestReconcileKeepsAdjustedSteps(t *testing.T) {

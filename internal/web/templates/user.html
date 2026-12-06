@@ -123,7 +123,7 @@
   </div>
   {{if .Progress.Finished}}<p class="banner ok">Path complete. Change the goal to keep going.</p>{{end}}
   <div class="advisor" id="advisor">
-    <form method="post" action="{{$base}}/advice" onsubmit="this.querySelector('button').textContent='Asking the advisor…'">
+    <form method="post" action="{{$base}}/advice" onsubmit="const b = this.querySelector('button'); b.textContent = 'Asking the advisor…'; b.disabled = true">
       <div>
         <strong>Advisor</strong>
         <span class="muted small">Compares the open steps with what you already know.</span>
