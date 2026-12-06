@@ -92,7 +92,7 @@ func TestPagesWalkThroughTheFlow(t *testing.T) {
 	if status != http.StatusOK {
 		t.Fatalf("GET /users/1 = %d", status)
 	}
-	for _, want := range []string{"Rust", "Backend developer (Node.js)", "Next up:", "prerequisite of Nest.js", "completed"} {
+	for _, want := range []string{"Rust", "Backend developer (Node.js)", "Next up:", "prerequisite of Nest.js", "completed", `class="flow"`, `class="node now" href="#path"`, `class="pathflow"`} {
 		if !strings.Contains(page, want) {
 			t.Errorf("user page does not mention %q", want)
 		}

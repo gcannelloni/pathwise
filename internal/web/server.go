@@ -29,7 +29,7 @@ func New(svc *service.Service, log *slog.Logger) (*Server, error) {
 	s := &Server{svc: svc, log: log, pages: make(map[string]*template.Template)}
 	for _, page := range []string{"index.html", "user.html"} {
 		t, err := template.New("layout.html").Funcs(funcs).
-			ParseFS(assets, "templates/layout.html", "templates/"+page)
+			ParseFS(assets, "templates/layout.html", "templates/flow.html", "templates/"+page)
 		if err != nil {
 			return nil, fmt.Errorf("parse %s: %w", page, err)
 		}

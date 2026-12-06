@@ -30,12 +30,12 @@ Open <http://127.0.0.1:8080/users/1> in tab A and <http://127.0.0.1:8081/users/1
 | 0:10 | Skill profile | Add **Docker**, basic, 2 years. Open "not in the list?", add **Rust**, expert, 6 years. | Skills with level and experience are stored; skills outside the graph work. |
 | 0:35 | Skill profile | Goal: "Or start from a role" → **Backend developer (Node.js)** → Use role. | Goal kind, title, target level and target skills. |
 | 0:50 | Gap analysis | Scroll to Gap. Point at "prerequisite of Nest.js" and the "Already covered" chips. Remove **REST API**. Add **Redis** to the goal. | Missing skills come from the graph; the list can be edited both ways; "Removed by you" can be put back. |
-| 1:15 | Learning path | Scroll to Path. Pause on the ordered steps, hours and "Next up". | Prerequisites first, a clear next step. |
+| 1:15 | Learning path | Scroll to Path. Pause on the step boxes, their arrows, hours and "Next up". | Prerequisites first, a clear next step; the stage strip at the top shows the same counts. |
 | 1:25 | Agent feature | Click **Ask the advisor what I can skip**. While it runs, keep the pointer on the button text "Asking the advisor…". | The LLM is really called; "advice from claude". |
 | 1:45 | Agent feature | Read one suggestion aloud with the pointer (TypeScript: shorten, because of Rust). Click **apply** on it and on one other. | Advice names the skill that carries over; nothing changed until apply; hours drop and the note stays on the step. |
-| 2:10 | Progress check | Click **Mark done** on the first step. | Progress bar moves, "Next up" changes, the skill appears in the profile at the new level. |
-| 2:20 | Progress check | Change the goal's target level to **advanced**, save. Open "What changed". | Steps retargeted, finished step still finished, every change listed. |
-| 2:40 | Agent feature, failing | Switch to tab B. Click **Ask the advisor again**. | Banner: "The AI advisor took too long to answer. These suggestions come from the skill graph instead." The page still works. |
+| 2:10 | Progress check | Click **mark done** on the highlighted step. | The box turns green, the next one is highlighted, the progress bar moves, "Next up" changes, the skill appears in the profile at the new level. |
+| 2:20 | Progress check | Change the goal's target level to **advanced**, save. Open "What changed". | Steps retargeted and tagged on their boxes, finished step still finished, every change listed. |
+| 2:40 | Agent feature, failing | Switch to tab B. Click **Ask the advisor again**. | Banner: "The AI advisor took too long to answer. These suggestions come from the skill graph instead." The Advisor box in the strip turns orange. The page still works. |
 | 2:55 | | Terminal: the `WARN advisor failed, falling back` log line. | The failure was real and handled. |
 
 ## If something goes wrong

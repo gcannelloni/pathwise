@@ -43,6 +43,8 @@ func (s *Server) handleCreateUser(w http.ResponseWriter, r *http.Request) {
 // userPage is the view model of the user page.
 type userPage struct {
 	*service.Overview
+	Flow      flowView
+	Path      []stepBox
 	Skills    []skill.Skill
 	Levels    []skill.Level
 	Kinds     []plan.GoalKind
@@ -63,6 +65,8 @@ func (s *Server) handleUser(w http.ResponseWriter, r *http.Request) {
 	}
 	s.render(w, http.StatusOK, "user.html", userPage{
 		Overview:  overview,
+		Flow:      newFlow(overview),
+		Path:      newPath(overview),
 		Skills:    overview.Graph.All(),
 		Levels:    skill.Levels,
 		Kinds:     plan.GoalKinds,

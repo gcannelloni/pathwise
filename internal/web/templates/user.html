@@ -2,9 +2,7 @@
 {{define "main"}}
 {{$base := printf "/users/%d" .User.ID}}
 <h1>{{.User.Name}}</h1>
-<nav class="steps-nav">
-  <a href="#profile">1 Profile</a><a href="#goal">2 Goal</a><a href="#gap">3 Gap</a><a href="#path">4 Path</a>
-</nav>
+{{template "flow" .Flow}}
 
 <section class="card" id="profile">
   <h2>Skill profile</h2>
@@ -114,7 +112,7 @@
   {{else}}{{with .Progress.Next}}
   <p class="next"><strong>Next up:</strong> {{.Name}}, from {{.From}} to {{.To}} · about {{.Hours}} h</p>
   {{end}}{{end}}
-  <div class="advisor">
+  <div class="advisor" id="advisor">
     <form method="post" action="{{$base}}/advice" onsubmit="this.querySelector('button').textContent='Asking the advisor…'">
       <button class="secondary">{{if .Advice}}Ask the advisor again{{else}}Ask the advisor what I can skip{{end}}</button>
       <span class="muted small">Compares the open steps with what you already know.</span>
@@ -124,31 +122,7 @@
     <p class="small"><span class="badge source">advice from {{.Source}}</span> {{.Summary}}</p>
     {{end}}
   </div>
-  <ol class="path">
-    {{range .Steps}}
-    <li class="step {{.Status}}">
-      <div>
-        <strong>{{.Name}}</strong>
-        <span class="small muted">{{.From}} → {{.To}} · {{.Hours}} h</span>
-        {{if .Note}}<p class="note">{{.Note}}</p>{{end}}
-        {{with $.Suggestion .SkillID}}
-        <div class="suggestion {{.Verdict}}">
-          <span class="badge">{{.Verdict}}{{if eq .Verdict "shorten"}} to {{.Hours}} h{{end}}</span>
-          {{.Reason}}{{if .Focus}} <em>Focus: {{.Focus}}</em>{{end}}
-          {{if ne .Verdict "keep"}}<form method="post" action="{{$base}}/advice/{{.SkillID}}/apply"><button class="link">apply</button></form>{{end}}
-        </div>
-        {{end}}
-      </div>
-      {{if eq .Status "todo"}}
-      <form method="post" action="{{$base}}/steps/{{.SkillID}}/complete"><button>Mark done</button></form>
-      {{else if eq .Status "skipped"}}
-      <form method="post" action="{{$base}}/steps/{{.SkillID}}/restore"><span class="badge">skipped</span> <button class="link">restore</button></form>
-      {{else}}
-      <span class="badge ok">done {{.DoneAt.Format "2 Jan"}}</span>
-      {{end}}
-    </li>
-    {{end}}
-  </ol>
+  {{template "pathflow" .}}
   {{end}}
   {{if .History}}
   <details class="history" open>

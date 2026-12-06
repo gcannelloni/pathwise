@@ -7,12 +7,10 @@ body { margin: 0; font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-seri
 .top { display: flex; align-items: baseline; gap: 1rem; padding: .8rem 1.5rem; background: var(--ink); color: #fff; }
 .brand { color: #fff; font-weight: 700; font-size: 1.15rem; text-decoration: none; }
 .tagline { color: #aeb6c0; font-size: .85rem; }
-main { max-width: 60rem; margin: 0 auto; padding: 1rem 1.5rem 4rem; }
+main { max-width: 68rem; margin: 0 auto; padding: 1rem 1.5rem 4rem; }
 h1 { margin: .6rem 0 .2rem; font-size: 1.6rem; }
 h2 { margin: 0 0 .7rem; font-size: 1.1rem; }
 .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 1.1rem 1.25rem; margin: 1rem 0; scroll-margin-top: 1rem; }
-.steps-nav { display: flex; gap: .4rem; }
-.steps-nav a { padding: .15rem .7rem; border: 1px solid var(--line); border-radius: 999px; background: var(--card); color: var(--ink); font-size: .85rem; text-decoration: none; }
 .muted { color: var(--muted); }
 .small { font-size: .85rem; }
 .flash { padding: .6rem .9rem; border: 1px solid #f1c2a0; border-radius: 8px; background: #fff3ea; color: var(--warn); }
@@ -21,7 +19,7 @@ th { text-align: left; font-size: .75rem; text-transform: uppercase; letter-spac
 th, td { padding: .4rem .5rem; border-bottom: 1px solid var(--line); vertical-align: middle; }
 td.end { text-align: right; }
 form { margin: 0; }
-td form, .chip form, .step form { display: inline; }
+td form, .chip form, .node form { display: inline; }
 .row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: .7rem; margin-top: .7rem; }
 label { display: flex; flex-direction: column; gap: .15rem; font-size: .8rem; color: var(--muted); }
 label.grow { flex: 1 1 14rem; }
@@ -55,14 +53,6 @@ details.new-skill summary { cursor: pointer; padding: .45rem 0; }
 .progress div { height: 100%; background: var(--ok); transition: width .3s; }
 .next { padding: .6rem .9rem; border-left: 4px solid var(--accent); border-radius: 4px; background: #eef4ff; }
 .next.done { border-color: var(--ok); background: #eefaf3; }
-ol.path { margin: 0; padding: 0; list-style: none; counter-reset: step; }
-.step { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: .6rem .2rem .6rem 2.6rem; border-bottom: 1px solid var(--line); position: relative; counter-increment: step; }
-.step::before { content: counter(step); position: absolute; left: .2rem; width: 1.7rem; height: 1.7rem; border-radius: 50%; background: #e6efff; color: var(--accent); font-weight: 600; font-size: .85rem; display: grid; place-items: center; }
-.step.done::before { content: "✓"; background: var(--ok); color: #fff; }
-.step.done strong, .step.skipped strong { color: var(--muted); }
-.step.skipped strong { text-decoration: line-through; }
-.step.skipped::before { content: "–"; background: #eef0f3; color: var(--off); }
-.note { margin: .15rem 0 0; font-size: .85rem; color: var(--warn); }
 .history { margin-top: 1rem; font-size: .85rem; }
 .history summary { cursor: pointer; color: var(--muted); }
 .history ul { margin: .4rem 0 0; padding: 0; list-style: none; }
@@ -75,9 +65,37 @@ ol.path { margin: 0; padding: 0; list-style: none; counter-reset: step; }
 .advisor form { display: flex; flex-wrap: wrap; align-items: center; gap: .7rem; }
 .advisor p { margin: .6rem 0 0; }
 .badge.source { background: var(--ink); color: #fff; }
-.suggestion { margin-top: .35rem; padding: .35rem .6rem; border-left: 3px solid var(--accent); border-radius: 4px; background: #eef4ff; font-size: .85rem; }
-.suggestion.skip, .suggestion.shorten { border-color: var(--warn); background: #fff6ec; }
-.suggestion.keep { border-color: var(--line); background: #f6f7f9; color: var(--muted); }
-.suggestion .badge { background: #fff; color: var(--ink); border: 1px solid var(--line); }
-.suggestion form { display: inline; margin-left: .3rem; }
-.suggestion em { color: var(--muted); }
+/* Diagram boxes: the stage strip and the learning path. */
+.node { position: relative; display: flex; flex-direction: column; gap: .15rem; padding: .6rem .8rem; border: 2px solid #c9ced6; border-radius: 10px; background: var(--card); color: var(--ink); text-decoration: none; }
+.node .detail { font-size: .8rem; color: var(--muted); overflow-wrap: anywhere; }
+.node .count { position: absolute; top: -.7rem; right: -.5rem; padding: .05rem .5rem; border-radius: 999px; background: var(--accent); color: #fff; font-size: .75rem; font-weight: 600; }
+.node.done { border-color: var(--ok); }
+.node.now { border-color: var(--accent); box-shadow: 0 0 0 3px #dbe7ff; }
+.node.wait, .node.skipped { border-style: dashed; }
+.node.wait .count { background: var(--off); }
+.node.skipped strong { color: var(--muted); text-decoration: line-through; }
+.node.warn { border-color: var(--warn); }
+.node.warn .count { background: var(--warn); }
+.node .note { font-size: .8rem; color: var(--warn); }
+.node form { margin-top: .2rem; }
+.flow, .pathflow { --gap: 2rem; display: grid; gap: 1.4rem var(--gap); margin: 1.2rem 0 0; padding: 0; list-style: none; }
+.flow { grid-template-columns: repeat(5, 1fr); }
+.pathflow { grid-template-columns: repeat(4, 1fr); align-items: start; margin-bottom: 1rem; }
+.pathflow li { position: relative; }
+/* Arrows between boxes: a line with a head, drawn in the grid gap. */
+.flow > .node:not(:nth-child(5))::after, .pathflow li:not(:last-child)::after { content: "▶"; position: absolute; top: 1.1rem; left: 100%; width: var(--gap); border-top: 2px solid var(--ink); color: var(--ink); font-size: .6rem; line-height: 0; text-align: right; }
+.flow > .node::after { margin-left: 2px; }
+.pathflow li:nth-child(4n):not(:last-child)::after { content: "↵"; border: 0; color: var(--muted); font-size: 1rem; text-align: center; }
+.node .badge { align-self: flex-start; }
+/* The advisor sits under the path stage, joined by a dashed line. */
+.flow-side { grid-column: 4; position: relative; }
+.flow-side::before, .node.advice::before { content: ""; position: absolute; left: 50%; bottom: 100%; height: 1.4rem; border-left: 2px dashed var(--warn); }
+.node.advice { margin-top: 1rem; border: 2px dashed var(--warn); background: #fff9f2; }
+.node.advice::before { height: 1rem; }
+.node.advice.keep, .node.advice.keep::before { border-color: #c9ced6; background: #f6f7f9; }
+.node.advice em { color: var(--ink); }
+@media (max-width: 52rem) {
+  .flow, .pathflow { grid-template-columns: 1fr; }
+  .flow-side { grid-column: 1; }
+  .flow > .node::after, .pathflow li::after { display: none; }
+}

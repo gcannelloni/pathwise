@@ -151,6 +151,18 @@ git log --oneline -- .worklog/README.md
 - **Commits:** `dc5ff93`
 - **Looking back:** to be filled in on day 5
 
+### D12. The workflow drawn as diagram boxes
+
+- **When:** day 3
+- **Area:** interface
+- **Context:** the user page was four stacked cards and the path was a numbered list. Nothing showed the whole route from profile to progress at once, and the video has three minutes to show five capabilities.
+- **Options considered:** leave the cards; a strip of five stage boxes only; the path as step boxes only; both. For drawing: SVG built in Go, a JavaScript diagram library, or plain HTML boxes with CSS arrows. Copying the diagram from another project of mine was ruled out by the "no earlier code" rule.
+- **Choice:** both, as HTML and CSS written here. A strip of five boxes (profile, goal, gap, path, progress) with count badges, and the advisor box hanging off the path on a dashed line, orange when it fell back. The path is a grid of step boxes with arrows; done, next, open and skipped look different, a step added or reopened by a later change carries a tag, and the advisor's suggestion hangs below its step. A small view model in `internal/web/flow.go` decides the states; the templates only draw.
+- **Why:** one screen now answers "where am I and what changed", which is what the progress capability asks for. No JavaScript and no new dependency keeps the page server-rendered (D1). Trade-off: CSS arrows only work on a fixed grid, so rows wrap with a turn mark instead of a drawn line, and the "added" tag relies on the last twelve history events.
+- **Agent's role:** the idea is mine, from a diagram I use elsewhere; I showed the agent a screenshot. It asked whether I meant the stages, the path or both and I picked both. The layout, the box states and the rule for which steps get an "added" tag are the agent's; it checked the result in a browser, including the fallback state.
+- **Commits:** recorded in the next commit
+- **Looking back:** to be filled in on day 5
+
 ## Anything else
 
 To be filled in before submission.
