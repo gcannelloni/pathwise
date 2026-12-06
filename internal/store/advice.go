@@ -32,3 +32,11 @@ func (s *Store) Advice(ctx context.Context, userID int64) ([]byte, error) {
 	}
 	return []byte(report), nil
 }
+
+// ClearAdvice forgets the stored report for a user, if there is one.
+func (s *Store) ClearAdvice(ctx context.Context, userID int64) error {
+	if _, err := s.db.ExecContext(ctx, "DELETE FROM advice WHERE user_id = ?", userID); err != nil {
+		return fmt.Errorf("clear advice: %w", err)
+	}
+	return nil
+}

@@ -121,7 +121,9 @@
   <div class="progress" role="progressbar" aria-valuenow="{{.Progress.Percent}}" aria-valuemin="0" aria-valuemax="100">
     <div style="width: {{.Progress.Percent}}%"></div>
   </div>
-  {{if .Progress.Finished}}<p class="banner ok">Path complete. Change the goal to keep going.</p>{{end}}
+  {{if .Progress.Finished}}
+  <p class="banner ok">Path complete. Change the goal to keep going.</p>
+  {{else}}
   <div class="advisor" id="advisor">
     <form method="post" action="{{$base}}/advice" onsubmit="const b = this.querySelector('button'); b.textContent = 'Asking the advisor…'; b.disabled = true">
       <div>
@@ -135,6 +137,7 @@
     <p class="small"><span class="pill ai">advice from {{.Source}}</span> {{.Summary}}</p>
     {{end}}
   </div>
+  {{end}}
   {{template "steps" .}}
   {{end}}
   {{if .History}}

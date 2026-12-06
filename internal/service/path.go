@@ -48,8 +48,9 @@ func changeEvents(changes []plan.Change, at time.Time) []store.Event {
 }
 
 // reconcile recomputes the gap and brings the stored path in line with it,
-// recording every change in the user's history. It is idempotent: if it does
-// not run after a profile or goal change, the next change repairs the path.
+// recording every change in the user's history, and drops advice given for
+// the old profile or goal. It is idempotent: if it does not run after a
+// profile or goal change, the next change repairs the path.
 func (s *Service) reconcile(ctx context.Context, userID int64) error {
 	st, err := s.load(ctx, userID)
 	if err != nil {
@@ -57,7 +58,13 @@ func (s *Service) reconcile(ctx context.Context, userID int64) error {
 	}
 	gap := plan.Analyze(st.graph, plan.Levels(st.holdings), st.goal)
 	steps, changes := plan.Reconcile(st.steps, gap)
-	return s.store.SavePath(ctx, userID, steps, changeEvents(changes, s.now()))
+	if err := s.store.SavePath(ctx, userID, steps, changeEvents(changes, s.now())); err != nil {
+		return err
+	}
+	// The advisor reasoned from the profile and goal as they were. After an
+	// edit its reasons may name skills the user no longer holds, so the
+	// report goes; the user can ask again.
+	return s.store.ClearAdvice(ctx, userID)
 }
 
 // CompleteStep marks a step as done and raises the skill in the profile to
